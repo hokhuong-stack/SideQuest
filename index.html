@@ -198,28 +198,28 @@
   <div class="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 pb-24 pt-3 sm:px-6 sm:pt-5">
 
     <!-- Sticky Header -->
-    <header class="glass sticky top-3 z-30 mb-5 flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 sm:px-4">
-      <div class="flex min-w-0 items-center gap-3">
-        <div id="header-monogram" class="logo-ring font-display flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold tracking-wide sm:h-11 sm:w-11 sm:text-base">
+    <header class="glass sticky top-3 z-30 mb-5 flex w-full min-w-0 items-center justify-between gap-1.5 rounded-2xl px-2.5 py-2 sm:gap-2 sm:px-4 sm:py-2.5">
+      <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+        <div id="header-monogram" class="logo-ring font-display flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tracking-wide sm:h-11 sm:w-11 sm:text-base">
           AK
         </div>
         <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <h1 class="truncate text-sm font-extrabold tracking-tight sm:text-base">SideQuest</h1>
+          <div class="flex items-center gap-1">
+            <h1 class="text-[13px] font-extrabold tracking-tight whitespace-nowrap sm:text-base">SideQuest</h1>
             <span id="app-version" class="brand-ver">v05</span>
             <span id="phase-badge" class="hidden shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:inline-block" style="background: var(--accent-soft); color: var(--accent);">LOBBY</span>
           </div>
-          <p id="header-theme-name" class="truncate text-[11px] font-medium" style="color: var(--text-muted);">Sølvbryllup</p>
+          <p id="header-theme-name" class="truncate text-[10px] font-medium sm:text-[11px]" style="color: var(--text-muted);">Sølvbryllup</p>
         </div>
       </div>
 
-      <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
-        <div class="elevated flex items-center rounded-xl p-0.5 text-[11px] font-bold sm:text-xs" role="group" aria-label="Language">
-          <button data-lang="da" class="lang-btn rounded-lg px-2 py-1.5 transition">DA</button>
-          <button data-lang="vi" class="lang-btn rounded-lg px-2 py-1.5 transition">VI</button>
-          <button data-lang="en" class="lang-btn rounded-lg px-2 py-1.5 transition">EN</button>
+      <div class="flex shrink-0 items-center gap-1 sm:gap-2">
+        <div class="elevated flex items-center rounded-xl p-0.5 text-[10px] font-bold sm:text-xs" role="group" aria-label="Language">
+          <button data-lang="da" class="lang-btn rounded-lg px-1.5 py-1 transition sm:px-2 sm:py-1.5">DA</button>
+          <button data-lang="vi" class="lang-btn rounded-lg px-1.5 py-1 transition sm:px-2 sm:py-1.5">VI</button>
+          <button data-lang="en" class="lang-btn rounded-lg px-1.5 py-1 transition sm:px-2 sm:py-1.5">EN</button>
         </div>
-        <button id="open-admin-btn" class="elevated flex h-9 w-9 items-center justify-center rounded-xl transition hover:opacity-80" aria-label="Host Settings">
+        <button id="open-admin-btn" class="elevated flex h-8 w-8 items-center justify-center rounded-xl transition hover:opacity-80 sm:h-9 sm:w-9" aria-label="Host Settings">
           <svg style="width:18px;height:18px;color:var(--text-secondary);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -232,7 +232,7 @@
 
       <!-- VIEW 1: CHECK-IN / ZODIAC SETUP -->
       <section id="view-checkin" class="hidden animate-in">
-        <div class="glass rounded-3xl p-5 sm:p-7">
+        <div class="glass w-full min-w-0 overflow-hidden rounded-3xl p-4 sm:p-7">
           <div class="text-center mb-5">
             <h2 id="checkin-title" class="font-display mb-1 text-2xl font-bold sm:text-3xl">Velkommen til SideQuest</h2>
             <p id="checkin-desc" class="mx-auto max-w-md text-xs leading-relaxed sm:text-sm" style="color: var(--text-secondary);">
@@ -241,15 +241,7 @@
           </div>
 
           <form id="checkin-form" class="mx-auto max-w-md space-y-4">
-            <!-- Room code + Auto-generate -->
-            <div>
-              <label for="room-code-input" class="mb-1.5 block text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--text-secondary);">RUMKODE (VALGFRI)</label>
-              <div class="flex gap-2">
-                <input id="room-code-input" type="text" maxlength="8" class="themed-input flex-1 rounded-2xl px-4 py-2.5 text-center text-sm font-black uppercase tracking-[0.2em]" placeholder="FX SLV27" />
-                <button type="button" id="gen-room-btn" class="elevated shrink-0 rounded-2xl px-3.5 py-2.5 text-xs font-extrabold transition hover:opacity-85">Udtræk kode</button>
-              </div>
-            </div>
-
+            <input id="room-code-input" type="hidden" />
             <div class="grid grid-cols-5 gap-3">
               <div class="col-span-3">
                 <label id="label-name" for="player-name-input" class="mb-1.5 block text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--text-secondary);">DIT NAVN</label>
@@ -486,7 +478,7 @@
 
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
-    import { getDatabase, ref, set, update, onValue } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
+    import { getDatabase, ref, get, set, update, onValue } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
 
     const APP_VERSION = 'v05';
     document.getElementById('app-version').textContent = APP_VERSION;
@@ -561,7 +553,7 @@
     const MAX_SWAPS = 3;
     const shuffle = (arr) => { const c = [...arr]; for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
     const findMission = (themeId, id) => (THEMES[themeId] || THEMES.silver).missions.find((m) => m.id === id) || null;
-    const generateRoomCode = () => { const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += ch[Math.floor(Math.random() * ch.length)]; return s; };
+    const generateRoomCode = () => { const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += ch[Math.floor(Math.random() * ch.length)]; return s; };
 
     function dealHand(themeId, count) {
       const pool = THEMES[themeId].missions;
@@ -624,6 +616,20 @@
       qrBox.innerHTML = '';
       if (window.QRCode) new window.QRCode(qrBox, { text: url, width: 84, height: 84 });
       card.classList.remove('hidden');
+    }
+
+
+    async function reserveUniqueRoomCode() {
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const candidate = generateRoomCode();
+        try {
+          const snap = await get(ref(db, `sidequest/rooms/${candidate}`));
+          if (!snap.exists()) return candidate;
+        } catch (e) {
+          return candidate;
+        }
+      }
+      return generateRoomCode();
     }
 
     async function syncPlayerToFirebase(roomId, player) {
@@ -930,7 +936,7 @@
     const urlRoom = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
     if (urlRoom) document.getElementById('room-code-input').value = urlRoom;
 
-    document.getElementById('gen-room-btn').onclick = () => { document.getElementById('room-code-input').value = generateRoomCode(); };
+
     document.getElementById('copy-link-btn').onclick = async () => {
       const url = document.getElementById('share-url-text').textContent;
       if (url && navigator.clipboard) { await navigator.clipboard.writeText(url); showToast('Delelink kopieret!'); }
@@ -940,16 +946,19 @@
     });
     document.querySelectorAll('.lang-btn').forEach((b) => b.onclick = () => { state.lang = b.dataset.lang; render(); });
     document.querySelectorAll('.tab-btn').forEach((b) => b.onclick = () => { state.activeTab = b.dataset.tab; render(); });
-    document.getElementById('checkin-form').onsubmit = (e) => {
+    document.getElementById('checkin-form').onsubmit = async (e) => {
       e.preventDefault();
       const name = document.getElementById('player-name-input').value.trim(); if (!name) return;
       let rCode = document.getElementById('room-code-input').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (!rCode) { rCode = generateRoomCode(); document.getElementById('room-code-input').value = rCode; }
+      if (!rCode) {
+        rCode = await reserveUniqueRoomCode();
+        document.getElementById('room-code-input').value = rCode;
+      }
       state.roomId = rCode;
       state.currentPlayer = { id: localStorage.getItem('sq_pid') || ('p_' + Math.random().toString(36).slice(2, 8)), name, zodiac: state.selectedZodiacId, swapsLeft: MAX_SWAPS, missions: dealHand(state.themeId, state.missionCount), updatedAt: Date.now() };
       localStorage.setItem('sq_pid', state.currentPlayer.id);
       subscribeRoom(rCode);
-      syncPlayerToFirebase(rCode, state.currentPlayer);
+      await syncPlayerToFirebase(rCode, state.currentPlayer);
       state.activeTab = 'missions';
       render();
     };
