@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SideQuest (v07) — Social Party Game</title>
+  <title>SideQuest (v08) — Social Party Game</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -206,7 +206,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1">
             <h1 class="text-[13px] font-extrabold tracking-tight whitespace-nowrap sm:text-base">SideQuest</h1>
-            <span id="app-version" class="brand-ver">v07</span>
+            <span id="app-version" class="brand-ver">v08</span>
             <span id="phase-badge" class="hidden shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:inline-block" style="background: var(--accent-soft); color: var(--accent);">LOBBY</span>
           </div>
           <p id="header-theme-name" class="truncate text-[10px] font-medium sm:text-[11px]" style="color: var(--text-muted);">Sølvbryllup</p>
@@ -476,6 +476,24 @@
           </div>
           <input id="admin-reveal-range" type="range" min="1" max="5" value="3" class="w-full accent-amber-400" />
         </div>
+        <div class="elevated rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent);">Bytte-regler i lobby</p>
+              <p class="text-[11px]" style="color: var(--text-muted);">Tillad byt med samme bevis-type og vælg maks. antal</p>
+            </div>
+            <label class="relative inline-flex cursor-pointer items-center">
+              <input id="admin-swaps-enabled" type="checkbox" class="peer sr-only" checked />
+              <div class="h-6 w-11 rounded-full bg-black/30 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-amber-500 peer-checked:after:translate-x-full"></div>
+            </label>
+          </div>
+          <div class="flex gap-2">
+            <button data-swaps="0" class="swaps-btn elevated flex-1 rounded-xl py-2 text-xs font-extrabold transition">0 byt</button>
+            <button data-swaps="1" class="swaps-btn elevated flex-1 rounded-xl py-2 text-xs font-extrabold transition">1 byt</button>
+            <button data-swaps="3" class="swaps-btn elevated flex-1 rounded-xl py-2 text-xs font-extrabold transition">3 byt</button>
+            <button data-swaps="5" class="swaps-btn elevated flex-1 rounded-xl py-2 text-xs font-extrabold transition">5 byt</button>
+          </div>
+        </div>
         <div class="flex flex-wrap items-center justify-between gap-2 border-t pt-4" style="border-color: var(--border);">
           <button id="admin-sim-progress-btn" class="elevated rounded-xl px-3.5 py-2 text-xs font-bold hover:opacity-90">+ Simuler demo-fremgang</button>
           <button id="done-admin-btn" class="accent-btn rounded-xl px-5 py-2 text-xs font-extrabold">Færdig</button>
@@ -490,7 +508,7 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getDatabase, ref, get, set, update, onValue } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
 
-    const APP_VERSION = 'v07';
+    const APP_VERSION = 'v08';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     const firebaseConfig = {
@@ -607,7 +625,8 @@
 
     let state = {
       lang: 'da', themeId: 'silver', missionCount: 5, lobbyMinutes: 10, lobbySecondsLeft: 600,
-      phase: 'lobby', revealThreshold: 3, activeTab: 'missions', showAllLb: false,
+      phase: 'lobby', revealThreshold: 3, maxSwaps: MAX_SWAPS, swapsEnabled: true,
+      activeTab: 'missions', showAllLb: false,
       selectedZodiacId: 'monkey', currentPlayer: null, roomId: null, hostParticipates: true,
       demoPlayers: createDemoPlayers('silver', 5)
     };
@@ -654,9 +673,28 @@
       } catch (e) { console.warn('Firebase sync:', e); }
     }
 
+    async function syncRoomConfigToFirebase(roomId, extra = {}) {
+      if (!roomId) return;
+      try {
+        await update(ref(db, `sidequest/rooms/${roomId}`), {
+          createdAt: Date.now(),
+          theme: state.themeId,
+          phase: state.phase,
+          missionCount: state.missionCount,
+          lobbyMinutes: state.lobbyMinutes,
+          revealThreshold: state.revealThreshold,
+          maxSwaps: state.maxSwaps,
+          swapsEnabled: state.swapsEnabled,
+          ...extra
+        });
+      } catch (e) { console.warn('Firebase room config sync:', e); }
+    }
+
+    let unsubRoomConfig = null;
     function subscribeRoom(roomId) {
       if (unsubPlayers) unsubPlayers();
       if (unsubTheme) unsubTheme();
+      if (unsubRoomConfig) unsubRoomConfig();
       unsubPlayers = onValue(ref(db, `sidequest/rooms/${roomId}/players`), (snap) => {
         const val = snap.val() || {};
         firebasePlayers = Object.values(val).filter((pl) => !state.currentPlayer || pl.id !== state.currentPlayer.id).map((pl) => ({
@@ -668,6 +706,18 @@
       unsubTheme = onValue(ref(db, `sidequest/rooms/${roomId}/theme`), (snap) => {
         const tId = snap.val();
         if (tId && THEMES[tId] && tId !== state.themeId) { state.themeId = tId; render(); }
+      });
+      unsubRoomConfig = onValue(ref(db, `sidequest/rooms/${roomId}`), (snap) => {
+        const cfg = snap.val();
+        if (!cfg) return;
+        if (cfg.phase && (cfg.phase === 'lobby' || cfg.phase === 'active')) state.phase = cfg.phase;
+        if (typeof cfg.revealThreshold === 'number') state.revealThreshold = cfg.revealThreshold;
+        if (typeof cfg.maxSwaps === 'number') state.maxSwaps = cfg.maxSwaps;
+        if (typeof cfg.swapsEnabled === 'boolean') state.swapsEnabled = cfg.swapsEnabled;
+        if (typeof cfg.lobbyEndsAt === 'number' && state.phase === 'lobby') {
+          state.lobbySecondsLeft = Math.max(0, Math.round((cfg.lobbyEndsAt - Date.now()) / 1000));
+        }
+        render();
       });
     }
 
@@ -793,7 +843,7 @@
       document.getElementById('missions-progress-bar').style.width = `${total > 0 ? Math.round((done / total) * 100) : 0}%`;
 
       const swapsPill = document.getElementById('swaps-left-pill');
-      swapsPill.textContent = state.phase === 'lobby' ? t.swapsLeft(p.swapsLeft) : t.swapsLocked;
+      swapsPill.textContent = (state.phase === 'lobby' && state.swapsEnabled) ? t.swapsLeft(p.swapsLeft) : t.swapsLocked;
       swapsPill.style.color = state.phase === 'lobby' && p.swapsLeft > 0 ? 'var(--accent)' : 'var(--text-muted)';
 
       document.getElementById('reveal-status-text').textContent = remaining <= state.revealThreshold ? t.revealedStatus : t.secretStatus(state.revealThreshold);
@@ -818,7 +868,7 @@
           evHtml = meta.ev === 'photo' ? `<img src="${pm.evidence}" class="mt-3 h-24 w-auto rounded-xl border object-cover" style="border-color: var(--success);" />` : `<p class="mt-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold" style="background: var(--success-soft); color: var(--success);">${meta.ev === 'witness' ? t.witnessPrefix : t.answerPrefix}: ${escapeHtml(pm.evidence)}</p>`;
         }
 
-        inner.innerHTML = `<div class="flex items-start justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><span class="rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider" style="${needsEv ? 'background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);' : 'background: var(--badge-bg); color: var(--text-secondary);'}">${t.evLabels[meta.ev]}</span><span class="text-[11px] font-bold" style="color: var(--text-muted);">#${idx + 1}</span>${pm.swapped ? `<span class="rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase" style="background: var(--badge-bg); color: var(--text-secondary);">🔄</span>` : ''}</div>${state.phase === 'lobby' ? `<button type="button" data-swap-idx="${idx}" ${p.swapsLeft > 0 ? '' : 'disabled'} class="elevated rounded-xl px-3 py-1 text-xs font-bold disabled:opacity-35">🔄 ${t.btnSwap}</button>` : ''}</div><p class="mt-2 text-sm font-semibold leading-snug sm:text-[15px] ${pm.done ? 'line-through opacity-75' : ''}">${escapeHtml(meta[state.lang])}</p>${evHtml}<div class="mt-3.5">${state.phase === 'lobby' ? `<div class="elevated rounded-xl py-2 text-center text-xs font-bold" style="color: var(--text-muted);">🔒 ${t.lockedUntilStart}</div>` : `<button type="button" data-toggle-idx="${idx}" ${(!pm.done && !canComplete) ? 'disabled' : ''} class="w-full rounded-xl py-2.5 text-sm font-extrabold transition ${pm.done ? '' : 'accent-btn'}" style="${pm.done ? 'background: var(--success-soft); color: var(--success); border: 1px solid rgba(34,197,94,0.45);' : ''}">${pm.done ? t.btnCompleted : (needsEv && !hasEv ? t.evidenceRequired : t.btnComplete)}</button>`}</div>`;
+        inner.innerHTML = `<div class="flex items-start justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><span class="rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider" style="${needsEv ? 'background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);' : 'background: var(--badge-bg); color: var(--text-secondary);'}">${t.evLabels[meta.ev]}</span><span class="text-[11px] font-bold" style="color: var(--text-muted);">#${idx + 1}</span>${pm.swapped ? `<span class="rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase" style="background: var(--badge-bg); color: var(--text-secondary);">🔄</span>` : ''}</div>${(state.phase === 'lobby' && state.swapsEnabled) ? `<button type="button" data-swap-idx="${idx}" ${p.swapsLeft > 0 ? '' : 'disabled'} class="elevated rounded-xl px-3 py-1 text-xs font-bold disabled:opacity-35">🔄 ${t.btnSwap}</button>` : ''}</div><p class="mt-2 text-sm font-semibold leading-snug sm:text-[15px] ${pm.done ? 'line-through opacity-75' : ''}">${escapeHtml(meta[state.lang])}</p>${evHtml}<div class="mt-3.5">${state.phase === 'lobby' ? `<div class="elevated rounded-xl py-2 text-center text-xs font-bold" style="color: var(--text-muted);">🔒 ${t.lockedUntilStart}</div>` : `<button type="button" data-toggle-idx="${idx}" ${(!pm.done && !canComplete) ? 'disabled' : ''} class="w-full rounded-xl py-2.5 text-sm font-extrabold transition ${pm.done ? '' : 'accent-btn'}" style="${pm.done ? 'background: var(--success-soft); color: var(--success); border: 1px solid rgba(34,197,94,0.45);' : ''}">${pm.done ? t.btnCompleted : (needsEv && !hasEv ? t.evidenceRequired : t.btnComplete)}</button>`}</div>`;
         wrap.appendChild(inner); list.appendChild(wrap);
       });
 
@@ -844,7 +894,7 @@
     }
 
     function swapMission(idx) {
-      const p = state.currentPlayer; if (!p || state.phase !== 'lobby') return;
+      const p = state.currentPlayer; if (!p || state.phase !== 'lobby' || !state.swapsEnabled) return;
       if (p.swapsLeft <= 0) { showToast(UI[state.lang].toastNoMoreSwaps); return; }
       const cur = findMission(state.themeId, p.missions[idx].id); if (!cur) return;
       const used = new Set([...p.missions.map((m) => m.id), ...(p.swappedFrom || [])]);
@@ -938,6 +988,13 @@
         btn.style.background = active ? 'linear-gradient(135deg, var(--accent), var(--accent-2))' : 'var(--bg-elevated)';
         btn.style.color = active ? 'var(--accent-text)' : 'var(--text-primary)';
       });
+      const swapToggle = document.getElementById('admin-swaps-enabled');
+      if (swapToggle) swapToggle.checked = Boolean(state.swapsEnabled);
+      document.querySelectorAll('.swaps-btn').forEach((btn) => {
+        const active = Number(btn.dataset.swaps) === state.maxSwaps;
+        btn.style.background = active ? 'linear-gradient(135deg, var(--accent), var(--accent-2))' : 'var(--bg-elevated)';
+        btn.style.color = active ? 'var(--accent-text)' : 'var(--text-primary)';
+      });
 
       const grid = document.getElementById('admin-theme-grid'); grid.innerHTML = '';
       Object.values(THEMES).forEach((th) => {
@@ -1024,10 +1081,27 @@
     const closeAdmin = () => { document.getElementById('admin-modal').classList.add('hidden'); document.getElementById('admin-modal').classList.remove('flex'); };
     document.getElementById('close-admin-modal').onclick = closeAdmin;
     document.getElementById('done-admin-btn').onclick = closeAdmin;
-    document.getElementById('admin-start-now-btn').onclick = () => { state.phase = 'active'; state.lobbySecondsLeft = 0; render(); renderAdmin(); launchConfetti(80); showToast(UI[state.lang].toastStarted); };
-    document.getElementById('admin-reset-lobby-btn').onclick = () => { state.phase = 'lobby'; state.lobbySecondsLeft = state.lobbyMinutes * 60; render(); renderAdmin(); };
+    document.getElementById('admin-start-now-btn').onclick = async () => { state.phase = 'active'; state.lobbySecondsLeft = 0; await syncRoomConfigToFirebase(state.roomId, { lobbyEndsAt: null }); render(); renderAdmin(); launchConfetti(80); showToast(UI[state.lang].toastStarted); };
+    document.getElementById('admin-reset-lobby-btn').onclick = async () => { state.phase = 'lobby'; state.lobbySecondsLeft = state.lobbyMinutes * 60; await syncRoomConfigToFirebase(state.roomId, { lobbyEndsAt: Date.now() + state.lobbySecondsLeft * 1000 }); render(); renderAdmin(); };
     document.querySelectorAll('.count-btn').forEach((b) => b.onclick = async () => { state.missionCount = Number(b.dataset.count); state.demoPlayers = createDemoPlayers(state.themeId, state.missionCount); if (state.currentPlayer) { state.currentPlayer.missions = dealHand(state.themeId, state.missionCount); state.currentPlayer.swapsLeft = MAX_SWAPS; await syncPlayerToFirebase(state.roomId, state.currentPlayer); } render(); renderAdmin(); });
-    document.querySelectorAll('.mins-btn').forEach((b) => b.onclick = () => { state.lobbyMinutes = Number(b.dataset.mins); state.lobbySecondsLeft = state.lobbyMinutes * 60; state.phase = 'lobby'; render(); renderAdmin(); });
+    document.querySelectorAll('.mins-btn').forEach((b) => b.onclick = async () => {
+      state.lobbyMinutes = Number(b.dataset.mins);
+      state.lobbySecondsLeft = state.lobbyMinutes * 60;
+      state.phase = 'lobby';
+      await syncRoomConfigToFirebase(state.roomId, { lobbyEndsAt: Date.now() + state.lobbySecondsLeft * 1000 });
+      render(); renderAdmin();
+    });
+    document.querySelectorAll('.swaps-btn').forEach((b) => b.onclick = async () => {
+      state.maxSwaps = Number(b.dataset.swaps);
+      if (state.currentPlayer) { state.currentPlayer.swapsLeft = state.maxSwaps; await syncPlayerToFirebase(state.roomId, state.currentPlayer); }
+      await syncRoomConfigToFirebase(state.roomId);
+      render(); renderAdmin();
+    });
+    document.getElementById('admin-swaps-enabled').onchange = async (e) => {
+      state.swapsEnabled = e.target.checked;
+      await syncRoomConfigToFirebase(state.roomId);
+      render(); renderAdmin();
+    };
     document.getElementById('admin-reveal-range').oninput = (e) => { state.revealThreshold = Number(e.target.value); document.getElementById('admin-reveal-val').textContent = state.revealThreshold; render(); };
     document.getElementById('admin-host-play-toggle').onchange = async (e) => {
       state.hostParticipates = e.target.checked;
