@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SideQuest — Sølvbryllup</title>
+  <title>SideQuest</title>
   <style>
     :root {
       --bg: #f8f5ef;
@@ -12,25 +12,29 @@
       --muted: #6c6458;
       --champagne: #e8dcc6;
       --silver: #b8bec7;
-      --gold: #b89446;
+      --accent: #b89446;
+      --accent-soft: #cbb06a;
       --border: #dfd3bd;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at top, #fffdf9, var(--bg));
+      background: radial-gradient(circle at top, var(--surface), var(--bg));
       color: var(--ink);
       padding: 20px;
+      min-height: 100vh;
+      transition: background 0.25s ease, color 0.25s ease;
     }
     .app {
-      max-width: 820px;
+      max-width: 880px;
       margin: 0 auto;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 22px;
-      box-shadow: 0 12px 32px rgba(36, 33, 29, 0.08);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+      transition: background 0.25s ease, border-color 0.25s ease;
     }
     .top {
       display: flex;
@@ -42,27 +46,29 @@
       padding-bottom: 14px;
       margin-bottom: 18px;
     }
-    h1 { margin: 0; font-size: 1.5rem; letter-spacing: 0.02em; }
+    h1 { margin: 4px 0 0; font-size: 1.55rem; letter-spacing: 0.02em; }
     .badge {
       display: inline-block;
       padding: 4px 10px;
       border-radius: 999px;
       background: var(--champagne);
-      border: 1px solid var(--gold);
+      border: 1px solid var(--accent);
       font-size: 0.8rem;
+      font-weight: 600;
       color: var(--ink);
     }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
     input, select, button {
       font: inherit;
       padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: #fff;
+      background: var(--surface);
       color: var(--ink);
     }
     button {
-      background: linear-gradient(135deg, #cbb06a, var(--gold));
+      background: linear-gradient(135deg, var(--accent-soft), var(--accent));
       color: #fff;
       border: none;
       font-weight: 600;
@@ -73,26 +79,39 @@
       color: var(--ink);
       border: 1px solid var(--silver);
     }
+    .section-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 14px 0 8px;
+    }
     .avatars {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-      gap: 8px;
-      margin: 12px 0 18px;
+      grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
     }
     .avatar-btn {
-      background: #fff;
+      background: var(--surface);
       color: var(--ink);
       border: 1px solid var(--border);
-      padding: 8px 6px;
+      border-radius: 14px;
+      padding: 10px 8px;
       font-size: 0.85rem;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
+    }
+    .avatar-btn svg {
+      width: 48px;
+      height: 48px;
     }
     .avatar-btn.active {
-      border-color: var(--gold);
-      box-shadow: 0 0 0 2px rgba(184, 148, 70, 0.25);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
       background: var(--champagne);
     }
     .grid-2 {
@@ -104,10 +123,12 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 14px;
-      background: #fff;
+      background: color-mix(in srgb, var(--surface) 92%, var(--champagne));
     }
     .status { font-size: 0.9rem; color: var(--muted); margin-top: 8px; }
-    ul { padding-left: 18px; margin: 8px 0 0; }
+    ul { padding-left: 0; margin: 8px 0 0; list-style: none; }
+    .player-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .player-row svg { width: 24px; height: 24px; flex: 0 0 auto; }
   </style>
 </head>
 <body>
@@ -117,7 +138,8 @@
         <span class="badge" id="themeBadge">Sølvbryllup · 25 år</span>
         <h1 id="titleText">SideQuest</h1>
       </div>
-      <div class="row" style="margin:0">
+      <div class="controls">
+        <select id="themeSelect" aria-label="Theme"></select>
         <select id="langSelect" aria-label="Language">
           <option value="da">DA</option>
           <option value="vi">VI</option>
@@ -127,12 +149,14 @@
     </div>
 
     <div class="row">
-      <input id="roomInput" placeholder="Rumkode (fx SLV27)" maxlength="8" />
-      <input id="nameInput" placeholder="Dit navn" maxlength="24" />
+      <input id="roomInput" placeholder="Rumkode (fx SLV27)" maxlength="8" style="width:160px" />
+      <input id="nameInput" placeholder="Dit navn" maxlength="24" style="flex:1;min-width:160px" />
+      <input id="yearInput" type="number" placeholder="Fødselsår (fx 1981)" min="1920" max="2030" style="width:155px" />
       <button id="joinBtn">Opret / Tilslut rum</button>
       <button class="secondary" id="leaveBtn" type="button">Forlad</button>
     </div>
 
+    <div class="section-label" id="avatarLabel">Vælg dit stjernetegn (12 + 2 vietnamesiske)</div>
     <div class="avatars" id="avatarGrid"></div>
 
     <div class="grid-2">
@@ -169,54 +193,259 @@
       appId: "1:769507668416:web:a8cbef851e4c496f55d825"
     };
 
-    const AVATARS = [
-      ['rat', '🐭', 'Rotte'], ['ox', '🐃', 'Vandbøffel'], ['tiger', '🐯', 'Tiger'],
-      ['rabbit', '🐱', 'Kat'], ['dragon', '🐉', 'Drage'], ['snake', '🐍', 'Slange'],
-      ['horse', '🐴', 'Hest'], ['goat', '🐐', 'Ged'], ['monkey', '🐵', 'Abe'],
-      ['rooster', '🐓', 'Hane'], ['dog', '🐶', 'Hund'], ['pig', '🐷', 'Gris'],
-      ['phoenix', '🪙', 'Guld'], ['ring', '💍', 'Sølv']
+    const THEMES = {
+      'silver-wedding': {
+        da: 'Sølvbryllup · 25 år',
+        vi: 'Kỷ niệm 25 năm · Bạc',
+        en: 'Silver Wedding · 25 yrs',
+        vars: {
+          '--bg': '#f8f5ef', '--surface': '#fffdf9', '--ink': '#24211d', '--muted': '#6c6458',
+          '--champagne': '#e8dcc6', '--silver': '#b8bec7', '--accent': '#b89446', '--accent-soft': '#cbb06a', '--border': '#dfd3bd'
+        }
+      },
+      'birthday': {
+        da: 'Fødselsdag',
+        vi: 'Sinh nhật',
+        en: 'Birthday',
+        vars: {
+          '--bg': '#fff7f2', '--surface': '#ffffff', '--ink': '#2b2024', '--muted': '#705862',
+          '--champagne': '#ffe3d3', '--silver': '#f4b5a6', '--accent': '#e05a47', '--accent-soft': '#f0866f', '--border': '#f4d1c2'
+        }
+      },
+      'christmas': {
+        da: 'Jul',
+        vi: 'Giáng sinh',
+        en: 'Christmas',
+        vars: {
+          '--bg': '#f2f6f3', '--surface': '#fcfffd', '--ink': '#1b2b22', '--muted': '#4c6356',
+          '--champagne': '#e5efe8', '--silver': '#c7a454', '--accent': '#9e2a2b', '--accent-soft': '#bf4342', '--border': '#cbd8cf'
+        }
+      },
+      'newyear': {
+        da: 'Nytår',
+        vi: 'Năm mới',
+        en: 'New Year',
+        vars: {
+          '--bg': '#0f1422', '--surface': '#182036', '--ink': '#f4f6fb', '--muted': '#b3bdd4',
+          '--champagne': '#242f4d', '--silver': '#6e7c9e', '--accent': '#d4af37', '--accent-soft': '#e5c76b', '--border': '#2e3c5f'
+        }
+      },
+      'summer': {
+        da: 'Sommerfest',
+        vi: 'Tiệc mùa hè',
+        en: 'Summer Party',
+        vars: {
+          '--bg': '#eef8fa', '--surface': '#ffffff', '--ink': '#18323a', '--muted': '#4f737d',
+          '--champagne': '#d5f0f5', '--silver': '#94cfd9', '--accent': '#0d9488', '--accent-soft': '#2dd4bf', '--border': '#bde3ea'
+        }
+      },
+      'company': {
+        da: 'Firmafest',
+        vi: 'Tiệc công ty',
+        en: 'Company Event',
+        vars: {
+          '--bg': '#f3f5f8', '--surface': '#ffffff', '--ink': '#1d2433', '--muted': '#5c667a',
+          '--champagne': '#e5eaf2', '--silver': '#b8c4d9', '--accent': '#2563eb', '--accent-soft': '#4f83f1', '--border': '#d3dbe8'
+        }
+      },
+      'casual': {
+        da: 'Venner / Hygge',
+        vi: 'Bạn bè / Gặp gỡ',
+        en: 'Friends / Hangout',
+        vars: {
+          '--bg': '#f5f2f9', '--surface': '#ffffff', '--ink': '#261f33', '--muted': '#64597a',
+          '--champagne': '#ebe4f5', '--silver': '#c5b7dc', '--accent': '#7c3aed', '--accent-soft': '#9f67fa', '--border': '#dcd2ec'
+        }
+      }
+    };
+
+    const AVATAR_META = {
+      rat:     { fill: '#c8cdd6', accent: '#f3b6c6', da: 'Rotte',       vi: 'Tý (Chuột)',   en: 'Rat' },
+      ox:      { fill: '#9d765a', accent: '#e8dcc6', da: 'Okse',        vi: 'Sửu (Trâu)',   en: 'Ox' },
+      tiger:   { fill: '#f29938', accent: '#3d2b1f', da: 'Tiger',       vi: 'Dần (Hổ)',     en: 'Tiger' },
+      rabbit:  { fill: '#f6ebe5', accent: '#f2a7b8', da: 'Kanin',       vi: 'Mão (Mèo)',    en: 'Rabbit' },
+      dragon:  { fill: '#57b88d', accent: '#e7c65a', da: 'Drage',       vi: 'Thìn (Rồng)',  en: 'Dragon' },
+      snake:   { fill: '#75b784', accent: '#e06d7d', da: 'Slange',      vi: 'Tỵ (Rắn)',     en: 'Snake' },
+      horse:   { fill: '#8c5a3c', accent: '#39322e', da: 'Hest',        vi: 'Ngọ (Ngựa)',   en: 'Horse' },
+      goat:    { fill: '#f2efe9', accent: '#b89446', da: 'Ged',         vi: 'Mùi (Dê)',     en: 'Goat' },
+      monkey:  { fill: '#b77b4c', accent: '#f2d3b3', da: 'Abe',         vi: 'Thân (Khỉ)',   en: 'Monkey' },
+      rooster: { fill: '#f7d24b', accent: '#d94b4b', da: 'Hane',        vi: 'Dậu (Gà)',     en: 'Rooster' },
+      dog:     { fill: '#cfa06b', accent: '#5a3b26', da: 'Hund',        vi: 'Tuất (Chó)',    en: 'Dog' },
+      pig:     { fill: '#f5b3c4', accent: '#d97b93', da: 'Gris',        vi: 'Hợi (Lợn)',    en: 'Pig' },
+      cat:     { fill: '#f4b168', accent: '#fff4e4', da: 'Kat',         vi: 'Mèo (VN)',     en: 'Cat (VN)' },
+      buffalo: { fill: '#6f7782', accent: '#d4dbe3', da: 'Vandbøffel',  vi: 'Trâu (VN)',    en: 'Buffalo (VN)' }
+    };
+
+    const AVATAR_ORDER = [
+      'rat', 'ox', 'tiger', 'rabbit',
+      'dragon', 'snake', 'horse', 'goat',
+      'monkey', 'rooster', 'dog', 'pig',
+      'cat', 'buffalo'
     ];
 
+    const ZODIAC_CYCLE = ['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'goat', 'monkey', 'rooster', 'dog', 'pig'];
+
+    function svgAvatar(id) {
+      const m = AVATAR_META[id] || AVATAR_META.cat;
+      const extraEar = id === 'rabbit'
+        ? `<ellipse cx="22" cy="14" rx="5" ry="13" fill="${m.fill}" stroke="#24211d" stroke-width="2"/><ellipse cx="42" cy="14" rx="5" ry="13" fill="${m.fill}" stroke="#24211d" stroke-width="2"/>`
+        : id === 'cat'
+        ? `<polygon points="15,28 21,11 30,24" fill="${m.fill}" stroke="#24211d" stroke-width="2"/><polygon points="49,28 43,11 34,24" fill="${m.fill}" stroke="#24211d" stroke-width="2"/>`
+        : id === 'buffalo'
+        ? `<path d="M14,27 C6,18 11,10 22,20" fill="none" stroke="${m.accent}" stroke-width="5" stroke-linecap="round"/><path d="M50,27 C58,18 53,10 42,20" fill="none" stroke="${m.accent}" stroke-width="5" stroke-linecap="round"/>`
+        : `<circle cx="18" cy="20" r="7" fill="${m.fill}" stroke="#24211d" stroke-width="2"/><circle cx="46" cy="20" r="7" fill="${m.fill}" stroke="#24211d" stroke-width="2"/>`;
+      return `
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          ${extraEar}
+          <circle cx="32" cy="35" r="20" fill="${m.fill}" stroke="#24211d" stroke-width="2.2"/>
+          <circle cx="25" cy="33" r="2.6" fill="#24211d"/>
+          <circle cx="39" cy="33" r="2.6" fill="#24211d"/>
+          <circle cx="32" cy="39" r="3.4" fill="${m.accent}"/>
+          <path d="M27,44 Q32,48 37,44" fill="none" stroke="#24211d" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
     const I18N = {
-      da: { badge: 'Sølvbryllup · 25 år', join: 'Opret / Tilslut rum', lobby: 'Lobby & nedtælling', players: 'Spillere i rummet' },
-      vi: { badge: 'Kỷ niệm 25 năm · Bạc', join: 'Tạo / Vào phòng', lobby: 'Sảnh & đếm ngược', players: 'Người chơi trong phòng' },
-      en: { badge: 'Silver Wedding · 25 yrs', join: 'Create / Join room', lobby: 'Lobby & countdown', players: 'Players in room' }
+      da: {
+        join: 'Opret / Tilslut rum',
+        leave: 'Forlad',
+        avatarLabel: 'Vælg dit stjernetegn (12 + 2 vietnamesiske)',
+        lobby: 'Lobby & nedtælling',
+        players: 'Spillere i rummet',
+        roomPh: 'Rumkode (fx SLV27)',
+        namePh: 'Dit navn',
+        yearPh: 'Fødselsår (fx 1981)'
+      },
+      vi: {
+        join: 'Tạo / Vào phòng',
+        leave: 'Rời',
+        avatarLabel: 'Chọn con giáp (12 + 2 Việt Nam)',
+        lobby: 'Sảnh & đếm ngược',
+        players: 'Người chơi trong phòng',
+        roomPh: 'Mã phòng (VD: SLV27)',
+        namePh: 'Tên của bạn',
+        yearPh: 'Năm sinh (VD: 1981)'
+      },
+      en: {
+        join: 'Create / Join room',
+        leave: 'Leave',
+        avatarLabel: 'Choose your zodiac (12 + 2 Vietnamese)',
+        lobby: 'Lobby & countdown',
+        players: 'Players in room',
+        roomPh: 'Room code (e.g. SLV27)',
+        namePh: 'Your name',
+        yearPh: 'Birth year (e.g. 1981)'
+      }
     };
 
     const db = getDatabase(initializeApp(firebaseConfig));
 
-    let selectedAvatar = 'ox';
+    let currentLang = 'da';
+    let currentTheme = 'silver-wedding';
+    let selectedAvatar = 'cat';
     let swapsLeft = 3;
     let missionsLeft = 6;
-    let unsubscribe = null;
+    let currentRoomId = null;
+    let unsubPlayers = null;
+    let unsubTheme = null;
+    let latestPlayers = {};
     const playerId = localStorage.getItem('sq_pid') || ('p_' + Math.random().toString(36).slice(2, 8));
     localStorage.setItem('sq_pid', playerId);
 
+    const themeSelect = document.getElementById('themeSelect');
     const avatarGrid = document.getElementById('avatarGrid');
-    AVATARS.forEach(([id, icon, label]) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'avatar-btn' + (id === selectedAvatar ? ' active' : '');
-      btn.innerHTML = `<span style="font-size:1.3rem">${icon}</span><span>${label}</span>`;
-      btn.onclick = () => {
-        selectedAvatar = id;
-        document.querySelectorAll('.avatar-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-      };
-      avatarGrid.appendChild(btn);
+    const roomInput = document.getElementById('roomInput');
+    const nameInput = document.getElementById('nameInput');
+    const yearInput = document.getElementById('yearInput');
+    const statusText = document.getElementById('statusText');
+
+    function populateThemeOptions() {
+      themeSelect.innerHTML = '';
+      Object.entries(THEMES).forEach(([id, meta]) => {
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = meta[currentLang] || meta.da;
+        if (id === currentTheme) opt.selected = true;
+        themeSelect.appendChild(opt);
+      });
+    }
+
+    function applyTheme(themeId) {
+      const theme = THEMES[themeId] || THEMES['silver-wedding'];
+      currentTheme = THEMES[themeId] ? themeId : 'silver-wedding';
+      Object.entries(theme.vars).forEach(([k, v]) => {
+        document.documentElement.style.setProperty(k, v);
+      });
+      document.getElementById('themeBadge').textContent = theme[currentLang] || theme.da;
+      document.title = `SideQuest — ${theme[currentLang] || theme.da}`;
+      populateThemeOptions();
+    }
+
+    function renderAvatars() {
+      avatarGrid.innerHTML = '';
+      AVATAR_ORDER.forEach((id) => {
+        const meta = AVATAR_META[id];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'avatar-btn' + (id === selectedAvatar ? ' active' : '');
+        btn.innerHTML = `${svgAvatar(id)}<span>${meta[currentLang] || meta.da}</span>`;
+        btn.onclick = () => {
+          selectedAvatar = id;
+          renderAvatars();
+        };
+        avatarGrid.appendChild(btn);
+      });
+    }
+
+    function renderPlayers() {
+      const list = document.getElementById('playerList');
+      list.innerHTML = '';
+      Object.values(latestPlayers).forEach((p) => {
+        const meta = AVATAR_META[p.avatar] || AVATAR_META.cat;
+        const li = document.createElement('li');
+        li.className = 'player-row';
+        li.innerHTML = `${svgAvatar(p.avatar)}<span><strong>${p.name}</strong> · ${meta[currentLang] || meta.da}</span>`;
+        list.appendChild(li);
+      });
+    }
+
+    themeSelect.onchange = async (e) => {
+      const nextTheme = e.target.value;
+      applyTheme(nextTheme);
+      if (currentRoomId) {
+        try {
+          await update(ref(db, `sidequest/rooms/${currentRoomId}`), { theme: nextTheme });
+        } catch (err) {
+          statusText.textContent = `Kunne ikke gemme tema: ${err.message}`;
+        }
+      }
+    };
+
+    yearInput.addEventListener('input', () => {
+      const yr = parseInt(yearInput.value, 10);
+      if (!Number.isNaN(yr) && yr > 1900) {
+        const idx = ((yr - 1900) % 12 + 12) % 12;
+        selectedAvatar = ZODIAC_CYCLE[idx];
+        renderAvatars();
+      }
     });
 
     document.getElementById('langSelect').onchange = (e) => {
-      const t = I18N[e.target.value] || I18N.da;
-      document.getElementById('themeBadge').textContent = t.badge;
+      currentLang = e.target.value;
+      const t = I18N[currentLang] || I18N.da;
       document.getElementById('joinBtn').textContent = t.join;
+      document.getElementById('leaveBtn').textContent = t.leave;
+      document.getElementById('avatarLabel').textContent = t.avatarLabel;
       document.getElementById('lobbyTitle').textContent = t.lobby;
       document.getElementById('playersTitle').textContent = t.players;
+      roomInput.placeholder = t.roomPh;
+      nameInput.placeholder = t.namePh;
+      yearInput.placeholder = t.yearPh;
+      applyTheme(currentTheme);
+      renderAvatars();
+      renderPlayers();
     };
-
-    const roomInput = document.getElementById('roomInput');
-    const nameInput = document.getElementById('nameInput');
-    const statusText = document.getElementById('statusText');
 
     function renderSecret() {
       const el = document.getElementById('secretText');
@@ -244,24 +473,28 @@
       }
 
       try {
+        currentRoomId = roomId;
         const roomRef = ref(db, `sidequest/rooms/${roomId}`);
-        await update(roomRef, { createdAt: Date.now(), theme: 'silver-wedding' });
+        await update(roomRef, { createdAt: Date.now(), theme: currentTheme });
         await set(ref(db, `sidequest/rooms/${roomId}/players/${playerId}`), {
           name,
           avatar: selectedAvatar,
+          birthYear: parseInt(yearInput.value, 10) || null,
           joinedAt: Date.now()
         });
 
-        if (unsubscribe) unsubscribe();
-        unsubscribe = onValue(ref(db, `sidequest/rooms/${roomId}/players`), (snap) => {
-          const list = document.getElementById('playerList');
-          list.innerHTML = '';
-          const val = snap.val() || {};
-          Object.values(val).forEach((p) => {
-            const li = document.createElement('li');
-            li.textContent = `${p.name} (${p.avatar})`;
-            list.appendChild(li);
-          });
+        if (unsubPlayers) unsubPlayers();
+        unsubPlayers = onValue(ref(db, `sidequest/rooms/${roomId}/players`), (snap) => {
+          latestPlayers = snap.val() || {};
+          renderPlayers();
+        });
+
+        if (unsubTheme) unsubTheme();
+        unsubTheme = onValue(ref(db, `sidequest/rooms/${roomId}/theme`), (snap) => {
+          const val = snap.val();
+          if (val && THEMES[val] && val !== currentTheme) {
+            applyTheme(val);
+          }
         });
 
         statusText.textContent = `Forbundet til sidequest/rooms/${roomId}`;
@@ -271,10 +504,14 @@
     };
 
     document.getElementById('leaveBtn').onclick = () => {
-      if (unsubscribe) unsubscribe();
+      if (unsubPlayers) unsubPlayers();
+      if (unsubTheme) unsubTheme();
+      currentRoomId = null;
       statusText.textContent = 'Afbrudt fra rum.';
     };
 
+    applyTheme(currentTheme);
+    renderAvatars();
     renderSecret();
   </script>
 </body>
