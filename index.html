@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SideQuest (v08) — Social Party Game</title>
+  <title>SideQuest (v09) — Social Party Game</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -199,19 +199,19 @@
 
     <!-- Sticky Header -->
     <header class="glass sticky top-3 z-30 mb-5 flex w-full min-w-0 items-center justify-between gap-1.5 rounded-2xl px-2.5 py-2 sm:gap-2 sm:px-4 sm:py-2.5">
-      <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+      <button id="header-home-btn" type="button" class="flex min-w-0 items-center gap-2 text-left transition hover:opacity-85 sm:gap-3" title="Tilbage / Luk rum">
         <div id="header-monogram" class="logo-ring font-display flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tracking-wide sm:h-11 sm:w-11 sm:text-base">
           AK
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1">
             <h1 class="text-[13px] font-extrabold tracking-tight whitespace-nowrap sm:text-base">SideQuest</h1>
-            <span id="app-version" class="brand-ver">v08</span>
+            <span id="app-version" class="brand-ver">v09</span>
             <span id="phase-badge" class="hidden shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:inline-block" style="background: var(--accent-soft); color: var(--accent);">LOBBY</span>
           </div>
           <p id="header-theme-name" class="truncate text-[10px] font-medium sm:text-[11px]" style="color: var(--text-muted);">Sølvbryllup</p>
         </div>
-      </div>
+      </button>
 
       <div class="flex shrink-0 items-center gap-1 sm:gap-2">
         <div class="elevated flex items-center rounded-xl p-0.5 text-[10px] font-bold sm:text-xs" role="group" aria-label="Language">
@@ -506,9 +506,9 @@
 
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
-    import { getDatabase, ref, get, set, update, onValue } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
+    import { getDatabase, ref, get, set, update, remove, onValue } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
 
-    const APP_VERSION = 'v08';
+    const APP_VERSION = 'v09';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     const firebaseConfig = {
@@ -627,7 +627,7 @@
       lang: 'da', themeId: 'silver', missionCount: 5, lobbyMinutes: 10, lobbySecondsLeft: 600,
       phase: 'lobby', revealThreshold: 3, maxSwaps: MAX_SWAPS, swapsEnabled: true,
       activeTab: 'missions', showAllLb: false,
-      selectedZodiacId: 'monkey', currentPlayer: null, roomId: null, hostParticipates: true,
+      selectedZodiacId: 'monkey', currentPlayer: null, roomId: null, isHost: false, hostParticipates: true,
       demoPlayers: createDemoPlayers('silver', 5)
     };
 
@@ -707,9 +707,16 @@
         const tId = snap.val();
         if (tId && THEMES[tId] && tId !== state.themeId) { state.themeId = tId; render(); }
       });
+      let hadRoom = false;
       unsubRoomConfig = onValue(ref(db, `sidequest/rooms/${roomId}`), (snap) => {
         const cfg = snap.val();
-        if (!cfg) return;
+        if (!cfg) {
+          if (hadRoom && !state.isHost && state.currentPlayer) {
+            leaveRoomLocal('Værten har lukket rummet.');
+          }
+          return;
+        }
+        hadRoom = true;
         if (cfg.phase && (cfg.phase === 'lobby' || cfg.phase === 'active')) state.phase = cfg.phase;
         if (typeof cfg.revealThreshold === 'number') state.revealThreshold = cfg.revealThreshold;
         if (typeof cfg.maxSwaps === 'number') state.maxSwaps = cfg.maxSwaps;
@@ -828,7 +835,7 @@
           chip.title = isRev ? `${pl.name} (${remCnt})` : getZodiacById(pl.zodiac)[state.lang];
           chip.innerHTML = `
             ${getZodiacSvg(pl.zodiac, 'w-10 h-10')}
-            ${isRev ? `<span class="absolute -bottom-1 -right-1 rounded-full px-1 text-[9px] font-black" style="background: var(--accent); color: var(--accent-text);">≤${remCnt}</span>` : ''}
+            ${remCnt === 0 ? `<span class="absolute -bottom-1 -right-1 rounded-full px-1 text-[9px] font-black" style="background: var(--success); color: #ffffff;">✓</span>` : (isRev ? `<span class="absolute -bottom-1 -right-1 rounded-full px-1 text-[9px] font-black" style="background: var(--accent); color: var(--accent-text);">≤${remCnt}</span>` : '')}
           `;
           grid.appendChild(chip);
         });
@@ -868,7 +875,7 @@
           evHtml = meta.ev === 'photo' ? `<img src="${pm.evidence}" class="mt-3 h-24 w-auto rounded-xl border object-cover" style="border-color: var(--success);" />` : `<p class="mt-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold" style="background: var(--success-soft); color: var(--success);">${meta.ev === 'witness' ? t.witnessPrefix : t.answerPrefix}: ${escapeHtml(pm.evidence)}</p>`;
         }
 
-        inner.innerHTML = `<div class="flex items-start justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><span class="rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider" style="${needsEv ? 'background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);' : 'background: var(--badge-bg); color: var(--text-secondary);'}">${t.evLabels[meta.ev]}</span><span class="text-[11px] font-bold" style="color: var(--text-muted);">#${idx + 1}</span>${pm.swapped ? `<span class="rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase" style="background: var(--badge-bg); color: var(--text-secondary);">🔄</span>` : ''}</div>${(state.phase === 'lobby' && state.swapsEnabled) ? `<button type="button" data-swap-idx="${idx}" ${p.swapsLeft > 0 ? '' : 'disabled'} class="elevated rounded-xl px-3 py-1 text-xs font-bold disabled:opacity-35">🔄 ${t.btnSwap}</button>` : ''}</div><p class="mt-2 text-sm font-semibold leading-snug sm:text-[15px] ${pm.done ? 'line-through opacity-75' : ''}">${escapeHtml(meta[state.lang])}</p>${evHtml}<div class="mt-3.5">${state.phase === 'lobby' ? `<div class="elevated rounded-xl py-2 text-center text-xs font-bold" style="color: var(--text-muted);">🔒 ${t.lockedUntilStart}</div>` : `<button type="button" data-toggle-idx="${idx}" ${(!pm.done && !canComplete) ? 'disabled' : ''} class="w-full rounded-xl py-2.5 text-sm font-extrabold transition ${pm.done ? '' : 'accent-btn'}" style="${pm.done ? 'background: var(--success-soft); color: var(--success); border: 1px solid rgba(34,197,94,0.45);' : ''}">${pm.done ? t.btnCompleted : (needsEv && !hasEv ? t.evidenceRequired : t.btnComplete)}</button>`}</div>`;
+        inner.innerHTML = `<div class="flex items-start justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><span class="rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider" style="${needsEv ? 'background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);' : 'background: var(--badge-bg); color: var(--text-secondary);'}">${t.evLabels[meta.ev]}</span><span class="text-[11px] font-bold" style="color: var(--text-muted);">#${idx + 1}</span>${pm.swapped ? `<span class="rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase" style="background: var(--badge-bg); color: var(--text-secondary);">🔄</span>` : ''}</div>${(state.phase === 'lobby' && state.swapsEnabled && !pm.done) ? `<button type="button" data-swap-idx="${idx}" ${p.swapsLeft > 0 ? '' : 'disabled'} class="elevated rounded-xl px-3 py-1 text-xs font-bold disabled:opacity-35">🔄 ${t.btnSwap}</button>` : ''}</div><p class="mt-2 text-sm font-semibold leading-snug sm:text-[15px] ${pm.done ? 'line-through opacity-75' : ''}">${escapeHtml(meta[state.lang])}</p>${evHtml}<div class="mt-3.5">${state.phase === 'lobby' ? `<div class="elevated rounded-xl py-2 text-center text-xs font-bold" style="color: var(--text-muted);">🔒 ${t.lockedUntilStart}</div>` : `<button type="button" data-toggle-idx="${idx}" ${(!pm.done && !canComplete) ? 'disabled' : ''} class="w-full rounded-xl py-2.5 text-sm font-extrabold transition ${pm.done ? '' : 'accent-btn'}" style="${pm.done ? 'background: var(--success-soft); color: var(--success); border: 1px solid rgba(34,197,94,0.45);' : ''}">${pm.done ? t.btnCompleted : (needsEv && !hasEv ? t.evidenceRequired : t.btnComplete)}</button>`}</div>`;
         wrap.appendChild(inner); list.appendChild(wrap);
       });
 
@@ -894,7 +901,7 @@
     }
 
     function swapMission(idx) {
-      const p = state.currentPlayer; if (!p || state.phase !== 'lobby' || !state.swapsEnabled) return;
+      const p = state.currentPlayer; if (!p || state.phase !== 'lobby' || !state.swapsEnabled || p.missions[idx]?.done) return;
       if (p.swapsLeft <= 0) { showToast(UI[state.lang].toastNoMoreSwaps); return; }
       const cur = findMission(state.themeId, p.missions[idx].id); if (!cur) return;
       const used = new Set([...p.missions.map((m) => m.id), ...(p.swappedFrom || [])]);
@@ -1040,8 +1047,50 @@
       })();
     }
 
+    function leaveRoomLocal(toastMsg = 'Du har forladt rummet.') {
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      if (unsubTheme) { unsubTheme(); unsubTheme = null; }
+      if (unsubRoomConfig) { unsubRoomConfig(); unsubRoomConfig = null; }
+      firebasePlayers = [];
+      state.currentPlayer = null;
+      state.roomId = null;
+      state.isHost = false;
+      state.phase = 'lobby';
+      state.activeTab = 'missions';
+      document.getElementById('room-code-input').value = '';
+      updateRoomShareUI(null);
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+      render();
+      showToast(toastMsg);
+    }
+
+    async function handleHeaderHomeClick() {
+      if (!state.roomId && !state.currentPlayer) {
+        state.activeTab = 'missions';
+        render();
+        return;
+      }
+      if (state.isHost && state.roomId) {
+        const ok = window.confirm(`Luk rummet ${state.roomId} for alle deltagere og gå tilbage til start?`);
+        if (!ok) return;
+        try {
+          await remove(ref(db, `sidequest/rooms/${state.roomId}`));
+        } catch (e) {
+          console.warn('Firebase remove room:', e);
+        }
+        leaveRoomLocal(`Rum ${state.roomId} er lukket.`);
+        return;
+      }
+      const ok = window.confirm('Vil du forlade rummet og gå tilbage til start?');
+      if (!ok) return;
+      leaveRoomLocal('Du har forladt rummet.');
+    }
+
     // Event bindings
     initAmbientParticles();
+    document.getElementById('header-home-btn').onclick = handleHeaderHomeClick;
     startTimerLoop();
 
     const params = new URLSearchParams(window.location.search);
@@ -1065,6 +1114,7 @@
       if (!rCode) {
         rCode = await reserveUniqueRoomCode();
         document.getElementById('room-code-input').value = rCode;
+        state.isHost = true;
       }
       state.roomId = rCode;
       state.currentPlayer = { id: localStorage.getItem('sq_pid') || ('p_' + Math.random().toString(36).slice(2, 8)), name, zodiac: state.selectedZodiacId, swapsLeft: MAX_SWAPS, missions: dealHand(state.themeId, state.missionCount), updatedAt: Date.now() };
@@ -1077,7 +1127,7 @@
     document.getElementById('switch-player-btn').onclick = () => { state.currentPlayer = null; render(); };
     document.getElementById('lb-toggle-all-btn').onclick = () => { state.showAllLb = !state.showAllLb; renderLeaderboard(); };
     document.getElementById('close-player-modal').onclick = () => { document.getElementById('player-modal').classList.add('hidden'); document.getElementById('player-modal').classList.remove('flex'); };
-    document.getElementById('open-admin-btn').onclick = () => { renderAdmin(); document.getElementById('admin-modal').classList.remove('hidden'); document.getElementById('admin-modal').classList.add('flex'); };
+    document.getElementById('open-admin-btn').onclick = () => { state.isHost = true; renderAdmin(); document.getElementById('admin-modal').classList.remove('hidden'); document.getElementById('admin-modal').classList.add('flex'); };
     const closeAdmin = () => { document.getElementById('admin-modal').classList.add('hidden'); document.getElementById('admin-modal').classList.remove('flex'); };
     document.getElementById('close-admin-modal').onclick = closeAdmin;
     document.getElementById('done-admin-btn').onclick = closeAdmin;
