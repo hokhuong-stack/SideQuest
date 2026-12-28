@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SideQuest (v05) — Social Party Game</title>
+  <title>SideQuest (v06) — Social Party Game</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -206,7 +206,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1">
             <h1 class="text-[13px] font-extrabold tracking-tight whitespace-nowrap sm:text-base">SideQuest</h1>
-            <span id="app-version" class="brand-ver">v05</span>
+            <span id="app-version" class="brand-ver">v06</span>
             <span id="phase-badge" class="hidden shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:inline-block" style="background: var(--accent-soft); color: var(--accent);">LOBBY</span>
           </div>
           <p id="header-theme-name" class="truncate text-[10px] font-medium sm:text-[11px]" style="color: var(--text-muted);">Sølvbryllup</p>
@@ -438,6 +438,16 @@
             <button id="admin-reset-lobby-btn" class="elevated rounded-xl px-3 py-2 text-xs font-bold hover:opacity-80">Nulstil lobby</button>
           </div>
         </div>
+        <div class="elevated flex items-center justify-between gap-3 rounded-2xl p-3.5">
+          <div>
+            <p id="admin-host-play-label" class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent);">Deltag selv</p>
+            <p id="admin-host-play-desc" class="text-[11px]" style="color: var(--text-muted);">Spil med i rummet med dine egne missioner hele aftenen</p>
+          </div>
+          <label class="relative inline-flex cursor-pointer items-center">
+            <input id="admin-host-play-toggle" type="checkbox" class="peer sr-only" />
+            <div class="h-6 w-11 rounded-full bg-black/30 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-amber-500 peer-checked:after:translate-x-full"></div>
+          </label>
+        </div>
         <div>
           <label id="admin-theme-label" class="mb-2 block text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Vælg tema (7 Wow-presets)</label>
           <div id="admin-theme-grid" class="grid grid-cols-2 gap-2 sm:grid-cols-3"></div>
@@ -480,7 +490,7 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getDatabase, ref, get, set, update, onValue } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
 
-    const APP_VERSION = 'v05';
+    const APP_VERSION = 'v06';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     const firebaseConfig = {
@@ -598,7 +608,7 @@
     let state = {
       lang: 'da', themeId: 'silver', missionCount: 5, lobbyMinutes: 10, lobbySecondsLeft: 600,
       phase: 'lobby', revealThreshold: 3, activeTab: 'missions', showAllLb: false,
-      selectedZodiacId: 'monkey', currentPlayer: null, roomId: null,
+      selectedZodiacId: 'monkey', currentPlayer: null, roomId: null, hostParticipates: true,
       demoPlayers: createDemoPlayers('silver', 5)
     };
 
@@ -882,8 +892,34 @@
     function renderAdmin() {
       const t = UI[state.lang];
       document.getElementById('admin-heading').textContent = t.adminHeading;
+      document.getElementById('admin-subheading').textContent = t.adminSub;
       document.getElementById('admin-phase-label').textContent = state.phase === 'lobby' ? t.adminPhaseLobby : t.adminPhaseActive;
+      document.getElementById('admin-phase-desc').textContent = t.adminPhaseDesc;
+      document.getElementById('admin-start-now-btn').textContent = t.adminStartNow;
+      document.getElementById('admin-reset-lobby-btn').textContent = t.adminResetLobby;
+      document.getElementById('admin-theme-label').textContent = t.adminThemeLabel;
+      document.getElementById('admin-count-label').textContent = t.adminCountLabel;
+      document.getElementById('admin-timer-label').textContent = t.adminTimerLabel;
+      document.getElementById('admin-reveal-label').textContent = t.adminRevealLabel;
       document.getElementById('admin-reveal-val').textContent = state.revealThreshold;
+      document.getElementById('admin-reveal-range').value = state.revealThreshold;
+      document.getElementById('admin-sim-progress-btn').textContent = t.adminSimBtn;
+      document.getElementById('done-admin-btn').textContent = t.doneBtn;
+      const hostToggle = document.getElementById('admin-host-play-toggle');
+      if (hostToggle) hostToggle.checked = Boolean(state.hostParticipates);
+
+      document.querySelectorAll('.count-btn').forEach((btn) => {
+        const active = Number(btn.dataset.count) === state.missionCount;
+        btn.style.background = active ? 'linear-gradient(135deg, var(--accent), var(--accent-2))' : 'var(--bg-elevated)';
+        btn.style.color = active ? 'var(--accent-text)' : 'var(--text-primary)';
+      });
+
+      document.querySelectorAll('.mins-btn').forEach((btn) => {
+        const active = Number(btn.dataset.mins) === state.lobbyMinutes;
+        btn.style.background = active ? 'linear-gradient(135deg, var(--accent), var(--accent-2))' : 'var(--bg-elevated)';
+        btn.style.color = active ? 'var(--accent-text)' : 'var(--text-primary)';
+      });
+
       const grid = document.getElementById('admin-theme-grid'); grid.innerHTML = '';
       Object.values(THEMES).forEach((th) => {
         const btn = document.createElement('button'); btn.type = 'button';
@@ -971,9 +1007,34 @@
     document.getElementById('done-admin-btn').onclick = closeAdmin;
     document.getElementById('admin-start-now-btn').onclick = () => { state.phase = 'active'; state.lobbySecondsLeft = 0; render(); renderAdmin(); launchConfetti(80); showToast(UI[state.lang].toastStarted); };
     document.getElementById('admin-reset-lobby-btn').onclick = () => { state.phase = 'lobby'; state.lobbySecondsLeft = state.lobbyMinutes * 60; render(); renderAdmin(); };
-    document.querySelectorAll('.count-btn').forEach((b) => b.onclick = () => { state.missionCount = Number(b.dataset.count); state.demoPlayers = createDemoPlayers(state.themeId, state.missionCount); if (state.currentPlayer) { state.currentPlayer.missions = dealHand(state.themeId, state.missionCount); state.currentPlayer.swapsLeft = MAX_SWAPS; } render(); renderAdmin(); });
+    document.querySelectorAll('.count-btn').forEach((b) => b.onclick = async () => { state.missionCount = Number(b.dataset.count); state.demoPlayers = createDemoPlayers(state.themeId, state.missionCount); if (state.currentPlayer) { state.currentPlayer.missions = dealHand(state.themeId, state.missionCount); state.currentPlayer.swapsLeft = MAX_SWAPS; await syncPlayerToFirebase(state.roomId, state.currentPlayer); } render(); renderAdmin(); });
     document.querySelectorAll('.mins-btn').forEach((b) => b.onclick = () => { state.lobbyMinutes = Number(b.dataset.mins); state.lobbySecondsLeft = state.lobbyMinutes * 60; state.phase = 'lobby'; render(); renderAdmin(); });
     document.getElementById('admin-reveal-range').oninput = (e) => { state.revealThreshold = Number(e.target.value); document.getElementById('admin-reveal-val').textContent = state.revealThreshold; render(); };
+    document.getElementById('admin-host-play-toggle').onchange = async (e) => {
+      state.hostParticipates = e.target.checked;
+      if (state.hostParticipates && !state.currentPlayer) {
+        const rCode = state.roomId || (document.getElementById('room-code-input').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')) || await reserveUniqueRoomCode();
+        state.roomId = rCode;
+        document.getElementById('room-code-input').value = rCode;
+        const pid = localStorage.getItem('sq_pid') || ('p_' + Math.random().toString(36).slice(2, 8));
+        localStorage.setItem('sq_pid', pid);
+        const savedName = (document.getElementById('player-name-input').value.trim() || 'Vært');
+        state.currentPlayer = {
+          id: pid,
+          name: savedName,
+          zodiac: state.selectedZodiacId,
+          swapsLeft: MAX_SWAPS,
+          missions: dealHand(state.themeId, state.missionCount),
+          updatedAt: Date.now()
+        };
+        subscribeRoom(rCode);
+        await syncPlayerToFirebase(rCode, state.currentPlayer);
+        state.activeTab = 'missions';
+      }
+      render();
+      renderAdmin();
+      showToast(state.hostParticipates ? 'Du deltager nu i spillet!' : 'Vært sat til tilskuertilstand');
+    };
     document.getElementById('admin-sim-progress-btn').onclick = () => { state.demoPlayers.forEach((p) => { const n = p.missions.find((m) => !m.done); if (n) { n.done = true; n.doneAt = Date.now(); p.updatedAt = Date.now(); } }); render(); showToast(UI[state.lang].toastSim); };
 
     render();
