@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SideQuest (v15) — Social Party Game</title>
+  <title>SideQuest (v19) — Social Party Game</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -190,6 +190,38 @@
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+    .kahoot-btn {
+      position: relative;
+      overflow: hidden;
+      color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.22), 0 10px 20px rgba(0, 0, 0, 0.14);
+      transition: transform 0.12s ease, filter 0.15s ease, opacity 0.2s ease, box-shadow 0.12s ease;
+    }
+    .kahoot-btn:hover:not(:disabled) { filter: brightness(1.07); }
+    .kahoot-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22); }
+    .kahoot-red { background: linear-gradient(135deg, #e21b3c, #b91c1c); }
+    .kahoot-blue { background: linear-gradient(135deg, #1368ce, #1d4ed8); }
+    .kahoot-yellow { background: linear-gradient(135deg, #d89e00, #b45309); }
+    .kahoot-green { background: linear-gradient(135deg, #26890c, #15803d); }
+    .kahoot-picked { outline: 3px solid #ffffff; outline-offset: 2px; transform: scale(1.02); }
+    .kahoot-dim { opacity: 0.38; filter: grayscale(0.25); }
+    .kahoot-correct { outline: 3px solid #4ade80; outline-offset: 2px; box-shadow: 0 0 22px rgba(74, 222, 128, 0.65); }
+
+    .lq-pill {
+      background: var(--bg-elevated);
+      border: 1.5px solid var(--border);
+      color: var(--text-primary);
+      transition: all 0.15s ease;
+    }
+    .lq-pill:hover { border-color: var(--accent); }
+    .lq-pill.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: var(--accent);
+      color: var(--accent-text);
+      box-shadow: 0 3px 12px var(--accent-soft);
+    }
+
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
@@ -212,7 +244,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1">
             <h1 class="text-[13px] font-extrabold tracking-tight whitespace-nowrap sm:text-base">SideQuest</h1>
-            <span id="app-version" class="brand-ver">v15</span>
+            <span id="app-version" class="brand-ver">v19</span>
             <span id="phase-badge" class="hidden shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:inline-block" style="background: var(--accent-soft); color: var(--accent);">LOBBY</span>
           </div>
           <p id="header-theme-name" class="truncate text-[10px] font-medium sm:text-[11px]" style="color: var(--text-muted);">Alm. fest</p>
@@ -312,7 +344,7 @@
                 <circle id="timer-ring-progress" class="timer-ring-progress" cx="60" cy="60" r="52" fill="none" stroke-width="8" stroke-dasharray="326.725" stroke-dashoffset="0"></circle>
               </svg>
               <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span id="lobby-timer-text" class="text-2xl font-black tabular-nums tracking-tight">10:00</span>
+                <span id="lobby-timer-text" class="text-2xl font-black tabular-nums tracking-tight">15:00</span>
                 <span id="lobby-timer-sub" class="text-[9px] font-bold uppercase tracking-widest" style="color: var(--text-muted);">Start om</span>
               </div>
             </div>
@@ -330,8 +362,40 @@
           </div>
         </div>
 
+        <!-- HOST SPECTATOR / COUPLE BANNER (when host is not participating as player) -->
+        <div id="host-only-banner" class="glass hidden rounded-3xl p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-[10px] font-extrabold uppercase tracking-wider" style="color: var(--accent);">Værts-tilstand</p>
+              <h2 id="host-only-title" class="text-base font-extrabold sm:text-lg">Du styrer spillet</h2>
+              <p id="host-only-desc" class="mt-0.5 text-xs" style="color: var(--text-secondary);">Brug tandhjulet øverst for at starte missioner eller Runde 2.</p>
+            </div>
+            <button type="button" id="host-open-admin-inline" class="accent-btn shrink-0 rounded-xl px-3.5 py-2 text-xs font-extrabold">Kontrolpanel</button>
+          </div>
+        </div>
+
+        <!-- LOBBY QUIZ CARD (7 questions for Runde 2) -->
+        <div id="lobby-quiz-card" class="glass hidden rounded-3xl p-4 sm:p-5">
+          <div class="mb-3 flex items-start justify-between gap-2">
+            <div>
+              <span class="rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider" style="background: var(--accent-soft); color: var(--accent);">Runde 2 · Forberedelse</span>
+              <h3 id="lobby-quiz-title" class="mt-1 text-base font-extrabold sm:text-lg">Kender du gæsterne bedst?</h3>
+              <p id="lobby-quiz-sub" class="text-xs" style="color: var(--text-secondary);">Besvar 7 hurtige spørgsmål, mens vi venter i lobbyen.</p>
+            </div>
+            <span id="lobby-quiz-progress" class="accent-outline shrink-0 rounded-full px-2.5 py-1 text-[11px] font-extrabold">0/7</span>
+          </div>
+          <div id="lobby-quiz-locked-msg" class="elevated hidden rounded-2xl p-4 text-center text-xs font-semibold" style="color: var(--text-secondary);"></div>
+          <div id="lobby-quiz-form-wrap">
+            <div id="lobby-quiz-inputs" class="space-y-3"></div>
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <span id="lobby-quiz-saved-hint" class="text-[11px] font-semibold" style="color: var(--text-muted);"></span>
+              <button type="button" id="save-lobby-quiz-btn" class="accent-btn rounded-xl px-4 py-2 text-xs font-extrabold">Gem svar ✓</button>
+            </div>
+          </div>
+        </div>
+
         <!-- PLAYER STATUS & PROGRESS CARD -->
-        <div class="glass rounded-3xl p-4 sm:p-5">
+        <div id="player-status-card" class="glass rounded-3xl p-4 sm:p-5">
           <div class="mb-3 flex items-center justify-between gap-3">
             <div class="flex min-w-0 items-center gap-3">
               <div id="my-avatar-badge" class="logo-ring flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl"></div>
@@ -368,6 +432,50 @@
           <p id="chapter-next-hint" class="mt-1 text-[11px]" style="color: var(--text-muted);">Næste bølge missioner låses op om 30:00.</p>
         </div>
         <div id="missions-list" class="space-y-3"></div>
+      </section>
+
+      <!-- VIEW 2B: RUNDE 2 QUIZ -->
+      <section id="view-quiz" class="hidden animate-in space-y-4">
+        <div class="glass rounded-3xl p-5 sm:p-6">
+          <div class="mb-4 flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <span class="rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider" style="background: var(--accent-soft); color: var(--accent);">RUNDE 2 · KAHOOT · OP TIL +20 PT</span>
+              <h2 id="quiz-round-title" class="mt-1 text-lg font-extrabold sm:text-xl">Kender du gæsterne bedst?</h2>
+            </div>
+            <div class="flex shrink-0 items-center gap-2">
+              <span id="quiz-timer-pill" class="rounded-full px-3 py-1 text-xs font-black tabular-nums" style="background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);">⏱ 20s</span>
+              <span id="quiz-q-counter" class="accent-outline rounded-full px-3 py-1 text-xs font-extrabold">1 / 7</span>
+            </div>
+          </div>
+
+          <div id="quiz-timer-bar-wrap" class="progress-track mb-4 h-2 w-full rounded-full">
+            <div id="quiz-timer-bar" class="progress-fill h-full rounded-full" style="width: 100%; transition: width 0.25s linear;"></div>
+          </div>
+
+          <div id="quiz-active-box">
+            <p id="quiz-subject-badge" class="mb-1 text-xs font-extrabold uppercase tracking-wider" style="color: var(--accent);"></p>
+            <h3 id="quiz-question-text" class="mb-4 text-base font-extrabold leading-snug sm:text-lg"></h3>
+            <div id="quiz-host-spectate-note" class="elevated mb-3 hidden rounded-xl px-3.5 py-2 text-xs font-semibold" style="color: var(--text-secondary);">
+              🔒 Du er vært/par i denne runde — du gætter ikke med, men styrer afsløringen.
+            </div>
+            <div id="quiz-options-list" class="grid grid-cols-1 gap-3 sm:grid-cols-2"></div>
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span id="quiz-pick-status" class="font-semibold" style="color: var(--text-muted);"></span>
+              <span id="quiz-picks-count" class="font-bold" style="color: var(--text-secondary);"></span>
+            </div>
+            <div id="quiz-host-controls" class="mt-5 hidden flex-wrap items-center justify-end gap-2 border-t pt-4" style="border-color: var(--border);">
+              <button type="button" id="quiz-reveal-btn" class="accent-btn rounded-xl px-4 py-2 text-xs font-extrabold">Afslør svar</button>
+              <button type="button" id="quiz-next-btn" class="accent-btn hidden rounded-xl px-4 py-2 text-xs font-extrabold">Næste spørgsmål →</button>
+            </div>
+          </div>
+
+          <div id="quiz-finished-box" class="hidden py-6 text-center space-y-3">
+            <p class="text-4xl">🏆</p>
+            <h3 class="text-xl font-extrabold">Runde 2 er færdig!</h3>
+            <p id="quiz-finished-score" class="text-sm font-bold" style="color: var(--accent);"></p>
+            <button type="button" id="quiz-go-lb-btn" class="accent-btn mt-2 rounded-2xl px-6 py-3 text-sm font-extrabold">Se opdateret Top 5 →</button>
+          </div>
+        </div>
       </section>
 
       <!-- VIEW 3: LEADERBOARD -->
@@ -446,8 +554,9 @@
             <p id="admin-phase-label" class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent);">Spil-status: Lobby</p>
             <p id="admin-phase-desc" class="text-[11px]" style="color: var(--text-muted);">Start spillet med det samme eller nulstil nedtællingen</p>
           </div>
-          <div class="flex gap-2">
-            <button id="admin-start-now-btn" class="accent-btn rounded-xl px-4 py-2 text-xs font-extrabold">Start nu!</button>
+          <div class="flex flex-wrap gap-2">
+            <button id="admin-start-now-btn" class="accent-btn rounded-xl px-3.5 py-2 text-xs font-extrabold">Start nu!</button>
+            <button id="admin-start-quiz-btn" class="elevated rounded-xl px-3.5 py-2 text-xs font-extrabold hover:opacity-85" style="border-color: var(--accent); color: var(--accent);">Start Runde 2 (Quiz)</button>
             <button id="admin-reset-lobby-btn" class="elevated rounded-xl px-3 py-2 text-xs font-bold hover:opacity-80">Nulstil lobby</button>
           </div>
         </div>
@@ -475,12 +584,13 @@
         </div>
         <div>
           <label id="admin-timer-label" class="mb-2 block text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Lobby-nedtælling (minutter)</label>
-          <div class="flex gap-2">
-            <button data-mins="1" class="mins-btn elevated flex-1 rounded-xl py-2 text-xs font-extrabold transition">1 min</button>
-            <button data-mins="5" class="mins-btn elevated flex-1 rounded-xl py-2 text-xs font-extrabold transition">5 min</button>
-            <button data-mins="10" class="mins-btn elevated flex-1 rounded-xl py-2 text-xs font-extrabold transition">10 min</button>
-            <button data-mins="15" class="mins-btn elevated flex-1 rounded-xl py-2 text-xs font-extrabold transition">15 min</button>
+          <div class="grid grid-cols-4 gap-2">
+            <button data-mins="15" class="mins-btn elevated rounded-xl py-2 text-xs font-extrabold transition">15 min</button>
+            <button data-mins="30" class="mins-btn elevated rounded-xl py-2 text-xs font-extrabold transition">30 min</button>
+            <button data-mins="45" class="mins-btn elevated rounded-xl py-2 text-xs font-extrabold transition">45 min</button>
+            <button data-mins="0" class="mins-btn elevated rounded-xl py-2 text-xs font-extrabold transition">Uden tid</button>
           </div>
+          <p class="mt-1.5 text-[11px]" style="color: var(--text-muted);">Ved <strong>Uden tid</strong> starter værten selv spillet — vælges automatisk ved Bryllup &amp; Sølvbryllup.</p>
         </div>
         <div>
           <label class="mb-2 block text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Spilvarighed &amp; etaper (Kapitel-oplåsning)</label>
@@ -550,7 +660,7 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getDatabase, ref, get, set, update, remove, onValue } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
 
-    const APP_VERSION = 'v15';
+    const APP_VERSION = 'v19';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     const firebaseConfig = {
@@ -621,6 +731,157 @@
     };
 
     const MAX_SWAPS = 3;
+    const POINTS_PER_MISSION = 10;
+    const POINTS_PER_QUIZ = 15;
+    const QUIZ_SPEED_BONUS = 5;
+    const QUIZ_DURATION_SEC = 20;
+    const KAHOOT_STYLES = [
+      { cls: 'kahoot-red', icon: '▲' },
+      { cls: 'kahoot-blue', icon: '◆' },
+      { cls: 'kahoot-yellow', icon: '●' },
+      { cls: 'kahoot-green', icon: '■' }
+    ];
+    const isCoupleTheme = (id) => id === 'wedding' || id === 'silver';
+
+    const QUIZ_PACKS = {
+      wedding: {
+        title: { da: 'Kender du brudeparret bedst?', vi: 'Bạn hiểu cô dâu chú rể đến đâu?', en: 'Who knows the couple best?' },
+        coupleLabel: { da: 'Brudeparret', vi: 'Cô dâu & Chú rể', en: 'The Couple' },
+        questions: [
+          { id: 'q1', da: 'Hvem tog det første initiativ til at skrive eller kysse?', vi: 'Ai là người chủ động trước?', en: 'Who made the first move?', decoys: { da: ['Bruden', 'Gommen', 'Begge på én gang', 'En ven hjalp dem'], vi: ['Cô dâu', 'Chú rể', 'Cả hai cùng lúc', 'Bạn bè mai mối'], en: ['The bride', 'The groom', 'Both at once', 'A friend set them up'] } },
+          { id: 'q2', da: 'Hvad var jeres første rigtige date?', vi: 'Buổi hẹn hò đầu tiên là ở đâu?', en: 'What was your first real date?', decoys: { da: ['Kaffe og gåtur', 'Biografen', 'Italiensk restaurant', 'Hjemmelavet mad'], vi: ['Cà phê đi dạo', 'Xem phim', 'Nhà hàng Ý', 'Nấu ăn ở nhà'], en: ['Coffee & walk', 'Cinema', 'Italian dinner', 'Home-cooked meal'] } },
+          { id: 'q3', da: 'Hvem bruger længst tid på at gøre sig klar?', vi: 'Ai tốn thời gian chuẩn bị lâu hơn?', en: 'Who takes longer to get ready?', decoys: { da: ['Bruden', 'Gommen', 'Helt lige', 'Kommer an på festen'], vi: ['Cô dâu', 'Chú rể', 'Ngang nhau', 'Tùy buổi tiệc'], en: ['The bride', 'The groom', 'About the same', 'Depends on the party'] } },
+          { id: 'q4', da: 'Hvem er bedst i køkkenet?', vi: 'Ai nấu ăn ngon hơn?', en: 'Who is the better cook?', decoys: { da: ['Bruden', 'Gommen', 'Takeaway vinder', 'De laver mad sammen'], vi: ['Cô dâu', 'Chú rể', 'Đặt đồ ăn ngon nhất', 'Cả hai cùng nấu'], en: ['The bride', 'The groom', 'Takeaway wins', 'They cook together'] } },
+          { id: 'q5', da: 'Hvad er jeres drømmedestination sammen?', vi: 'Điểm đến mơ ước của hai người là đâu?', en: 'What is your dream destination together?', decoys: { da: ['Japan', 'Italien', 'Vietnam', 'Maldiverne'], vi: ['Nhật Bản', 'Ý', 'Việt Nam', 'Maldives'], en: ['Japan', 'Italy', 'Vietnam', 'Maldives'] } },
+          { id: 'q6', da: 'Hvem falder først i søvn til en film?', vi: 'Ai ngủ gật trước khi xem phim?', en: 'Who falls asleep first during a movie?', decoys: { da: ['Bruden', 'Gommen', 'Ingen af dem', 'Begge sover efter 10 min'], vi: ['Cô dâu', 'Chú rể', 'Không ai cả', 'Cả hai ngủ sau 10 phút'], en: ['The bride', 'The groom', 'Neither', 'Both after 10 mins'] } },
+          { id: 'q7', da: 'Hvem er mest romantisk i hverdagen?', vi: 'Ai lãng mạn hơn trong đời thường?', en: 'Who is more romantic day-to-day?', decoys: { da: ['Bruden', 'Gommen', 'De skiftes', 'Begge lige romantiske'], vi: ['Cô dâu', 'Chú rể', 'Thay phiên nhau', 'Lãng mạn như nhau'], en: ['The bride', 'The groom', 'They take turns', 'Equally romantic'] } }
+        ]
+      },
+      silver: {
+        title: { da: 'Kender du sølvbrudeparret bedst?', vi: 'Bạn hiểu cặp đôi kỷ niệm 25 năm đến đâu?', en: 'Who knows the silver couple best?' },
+        coupleLabel: { da: 'Sølvbrudeparret', vi: 'Cặp đôi kỷ niệm 25 năm', en: 'The Silver Couple' },
+        questions: [
+          { id: 'q1', da: 'Hvad er det bedste rejseminde fra de sidste 25 år?', vi: 'Kỷ niệm du lịch đẹp nhất trong 25 năm qua?', en: 'Best travel memory from the past 25 years?', decoys: { da: ['Vietnam', 'Italien', 'Spanien', 'Thailand'], vi: ['Việt Nam', 'Ý', 'Tây Ban Nha', 'Thái Lan'], en: ['Vietnam', 'Italy', 'Spain', 'Thailand'] } },
+          { id: 'q2', da: 'Hvem husker altid bryllupsdagen først?', vi: 'Ai luôn nhớ ngày kỷ niệm cưới trước?', en: 'Who always remembers the anniversary first?', decoys: { da: ['Hende', 'Ham', 'Begge samtidigt', 'Kalenderen på mobilen'], vi: ['Vợ', 'Chồng', 'Cả hai cùng nhớ', 'Lịch trên điện thoại'], en: ['Her', 'Him', 'Both at once', 'Phone calendar'] } },
+          { id: 'q3', da: 'Hvem laver den bedste søndagsmorgenmad?', vi: 'Ai làm bữa sáng Chủ nhật ngon nhất?', en: 'Who makes the best Sunday breakfast?', decoys: { da: ['Hende', 'Ham', 'Bageren', 'Børnene'], vi: ['Vợ', 'Chồng', 'Tiệm bánh', 'Các con'], en: ['Her', 'Him', 'The bakery', 'The kids'] } },
+          { id: 'q4', da: 'Hvem er bedst til at finde vej uden GPS?', vi: 'Ai nhớ đường giỏi hơn không cần GPS?', en: 'Who is better at navigation without GPS?', decoys: { da: ['Hende', 'Ham', 'Ingen af dem', 'Altid Google Maps'], vi: ['Vợ', 'Chồng', 'Không ai cả', 'Luôn dùng Google Maps'], en: ['Her', 'Him', 'Neither', 'Always Google Maps'] } },
+          { id: 'q5', da: 'Hvad er parrets yndlingsret at lave sammen?', vi: 'Món ăn yêu thích hai người hay nấu cùng nhau?', en: 'Favorite dish to cook together?', decoys: { da: ['Hjemmelavet pizza', 'Sushi', 'Pho', 'Grillmad'], vi: ['Pizza tự làm', 'Sushi', 'Phở', 'Đồ nướng BBQ'], en: ['Homemade pizza', 'Sushi', 'Pho', 'BBQ'] } },
+          { id: 'q6', da: 'Hvem siger oftest "vi skal nok nå det"?', vi: 'Ai hay nói "kiểu gì cũng kịp" nhất?', en: 'Who says "we will make it" most often?', decoys: { da: ['Hende', 'Ham', 'Begge', 'Ingen — de kommer altid for tidligt'], vi: ['Vợ', 'Chồng', 'Cả hai', 'Luôn đến sớm'], en: ['Her', 'Him', 'Both', 'Always early'] } },
+          { id: 'q7', da: 'Hvad er hemmeligheden bag 25 gode år?', vi: 'Bí quyết của 25 năm hạnh phúc là gì?', en: 'What is the secret to 25 great years?', decoys: { da: ['Humor og grin', 'Tålmodighed', 'God mad', 'At give hinanden plads'], vi: ['Tiếng cười', 'Sự kiên nhẫn', 'Đồ ăn ngon', 'Tôn trọng không gian riêng'], en: ['Laughter', 'Patience', 'Good food', 'Giving space'] } }
+        ]
+      },
+      company: {
+        title: { da: 'Kender du kollegaerne bedst?', vi: 'Bạn hiểu đồng nghiệp đến đâu?', en: 'Who knows the coworkers best?' },
+        questions: [
+          { id: 'q1', da: 'Hvad er din hemmelige go-to snack på kontoret?', vi: 'Món ăn vặt bí mật tại công ty?', en: 'Secret go-to office snack?', decoys: { da: ['Chokolade', 'Nødder', 'Frugt', 'Lakrids'], vi: ['Sô-cô-la', 'Hạt khô', 'Trái cây', 'Kẹo dẻo'], en: ['Chocolate', 'Nuts', 'Fruit', 'Licorice'] } },
+          { id: 'q2', da: 'Hvor mange kopper kaffe/te drikker du på en normal dag?', vi: 'Bạn uống mấy ly cà phê/trà mỗi ngày?', en: 'How many cups of coffee/tea per day?', decoys: { da: ['0 kopper', '1-2 kopper', '3-4 kopper', '5+ kopper'], vi: ['0 ly', '1-2 ly', '3-4 ly', '5+ ly'], en: ['0 cups', '1-2 cups', '3-4 cups', '5+ cups'] } },
+          { id: 'q3', da: 'Hvad var dit allerførste job nogensinde?', vi: 'Công việc đầu tiên trong đời bạn là gì?', en: 'What was your very first job?', decoys: { da: ['Avisbud', 'Supermarked', 'Opvasker', 'Tjener'], vi: ['Giao báo', 'Siêu thị', 'Rửa bát', 'Phục vụ'], en: ['Paper route', 'Supermarket', 'Dishwasher', 'Waiter'] } },
+          { id: 'q4', da: 'Hvilken hobby ved de færreste kollegaer, du har?', vi: 'Sở thích ít đồng nghiệp biết của bạn?', en: 'A hobby few coworkers know about?', decoys: { da: ['Løb', 'Madlavning', 'Gaming', 'Havearbejde'], vi: ['Chạy bộ', 'Nấu ăn', 'Chơi game', 'Làm vườn'], en: ['Running', 'Cooking', 'Gaming', 'Gardening'] } },
+          { id: 'q5', da: 'Er du A-menneske eller B-menneske?', vi: 'Bạn là người dậy sớm hay cú đêm?', en: 'Early bird or night owl?', decoys: { da: ['Klart A-menneske', 'Klart B-menneske', 'Midt imellem', 'Kun efter kaffe'], vi: ['Dậy sớm', 'Cú đêm', 'Ở giữa', 'Chỉ tỉnh sau cà phê'], en: ['Early bird', 'Night owl', 'In between', 'Only after coffee'] } },
+          { id: 'q6', da: 'Hvor gik din bedste ferie hen?', vi: 'Kỳ nghỉ tuyệt nhất của bạn ở đâu?', en: 'Where was your best vacation?', decoys: { da: ['Italien', 'Thailand', 'USA', 'Spanien'], vi: ['Ý', 'Thái Lan', 'Mỹ', 'Tây Ban Nha'], en: ['Italy', 'Thailand', 'USA', 'Spain'] } },
+          { id: 'q7', da: 'Hvilken superkraft ville hjælpe dig mest på jobbet?', vi: 'Siêu năng lực giúp ích nhất trong công việc?', en: 'Superpower that helps most at work?', decoys: { da: ['Stoppe tiden', 'Læse tanker', 'Teleportere', 'Kloning'], vi: ['Dừng thời gian', 'Đọc suy nghĩ', 'Dịch chuyển', 'Phân thân'], en: ['Stop time', 'Read minds', 'Teleport', 'Cloning'] } }
+        ]
+      },
+      christmas: {
+        title: { da: 'Kender du julefrokost-gæsterne bedst?', vi: 'Bạn hiểu mọi người trong tiệc Giáng sinh đến đâu?', en: 'Who knows the Christmas guests best?' },
+        questions: [
+          { id: 'q1', da: 'Hvad er din absolutte favorit på julebordet?', vi: 'Món yêu thích nhất trên bàn tiệc Giáng sinh?', en: 'Favorite dish on the Christmas table?', decoys: { da: ['Flæskesteg', 'And', 'Risalamande', 'Sild'], vi: ['Thịt heo quay', 'Vịt quay', 'Bánh pudding gạo', 'Cá trích'], en: ['Roast pork', 'Duck', 'Rice pudding', 'Herring'] } },
+          { id: 'q2', da: 'Hvornår køber du normalt dine julegaver?', vi: 'Bạn thường mua quà Giáng sinh khi nào?', en: 'When do you usually buy Christmas gifts?', decoys: { da: ['Allerede i november', 'Start december', 'Lillejuleaften', '24. december!'], vi: ['Tháng 11', 'Đầu tháng 12', 'Ngày 23/12', 'Ngày 24/12!'], en: ['November', 'Early December', 'Dec 23rd', 'Dec 24th!'] } },
+          { id: 'q3', da: 'Hvad er din yndlings-julefilm?', vi: 'Phim Giáng sinh yêu thích của bạn?', en: 'Favorite Christmas movie?', decoys: { da: ['Alene Hjemme', 'Die Hard', 'Love Actually', 'Polarekspressen'], vi: ['Ở nhà một mình', 'Die Hard', 'Love Actually', 'Tàu tốc hành Bắc Cực'], en: ['Home Alone', 'Die Hard', 'Love Actually', 'Polar Express'] } },
+          { id: 'q4', da: 'Gløgg eller juleøl?', vi: 'Rượu vang nóng hay bia Giáng sinh?', en: 'Mulled wine or Christmas beer?', decoys: { da: ['Gløgg', 'Juleøl', 'Julebrus', 'Varm kakao'], vi: ['Vang nóng', 'Bia lễ hội', 'Nước ngọt', 'Ca cao nóng'], en: ['Mulled wine', 'Christmas beer', 'Holiday soda', 'Hot cocoa'] } },
+          { id: 'q5', da: 'Har du nogensinde fundet mandlen?', vi: 'Bạn đã bao giờ trúng giải may mắn chưa?', en: 'Ever found the hidden almond?', decoys: { da: ['Ja, mange gange', 'Ja, én gang', 'Aldrig', 'Jeg spiser ikke risalamande'], vi: ['Rồi, nhiều lần', 'Một lần', 'Chưa bao giờ', 'Không ăn món đó'], en: ['Many times', 'Once', 'Never', 'Skip dessert'] } },
+          { id: 'q6', da: 'Ægte juletræ eller kunstigt?', vi: 'Cây thông thật hay cây thông giả?', en: 'Real or artificial Christmas tree?', decoys: { da: ['Ægte', 'Kunstigt', 'Ingen af delene', 'Et lille bordtræ'], vi: ['Cây thật', 'Cây giả', 'Không có cây', 'Cây mini'], en: ['Real', 'Artificial', 'Neither', 'Mini tree'] } },
+          { id: 'q7', da: 'Hvilken julesang kan du ikke få ud af hovedet?', vi: 'Bài hát Giáng sinh dễ gây nghiện nhất?', en: 'Christmas song stuck in your head?', decoys: { da: ['Last Christmas', 'All I Want for Christmas', 'Jingle Bells', 'På loftet sidder nissen'], vi: ['Last Christmas', 'All I Want for Christmas', 'Jingle Bells', 'Silent Night'], en: ['Last Christmas', 'All I Want for Christmas', 'Jingle Bells', 'Silent Night'] } }
+        ]
+      },
+      graduation: {
+        title: { da: 'Kender du studenterne bedst?', vi: 'Bạn hiểu các tân cử nhân đến đâu?', en: 'Who knows the graduates best?' },
+        questions: [
+          { id: 'q1', da: 'Hvad var din mest brugte overspringshandling?', vi: 'Cách trì hoãn học bài phổ biến nhất?', en: 'Most used procrastination habit?', decoys: { da: ['TikTok/YouTube', 'Gøre rent', 'Spise snacks', 'Tage en lur'], vi: ['Lướt TikTok', 'Dọn phòng', 'Ăn vặt', 'Ngủ trưa'], en: ['TikTok/YouTube', 'Cleaning', 'Snacking', 'Napping'] } },
+          { id: 'q2', da: 'Hvor sent har du afleveret en opgave?', vi: 'Lần nộp bài sát giờ nhất là lúc nào?', en: 'Closest you ever got to a deadline?', decoys: { da: ['Dagen før', '1 time før', '1 minut før', '2 min efter!'], vi: ['Trước 1 ngày', 'Trước 1 giờ', 'Trước 1 phút', 'Trễ 2 phút!'], en: ['Day before', '1 hour before', '1 minute before', '2 mins late!'] } },
+          { id: 'q3', da: 'Kaffe eller energidrik i eksamensperioden?', vi: 'Cà phê hay nước tăng lực mùa thi?', en: 'Coffee or energy drink during exams?', decoys: { da: ['Kaffe', 'Energidrik', 'Vand', 'Te'], vi: ['Cà phê', 'Nước tăng lực', 'Nước lọc', 'Trà'], en: ['Coffee', 'Energy drink', 'Water', 'Tea'] } },
+          { id: 'q4', da: 'Hvad er din drømmerejse efter studiet?', vi: 'Chuyến đi mơ ước sau khi tốt nghiệp?', en: 'Dream post-grad trip?', decoys: { da: ['Japan', 'Australien', 'Interrail i Europa', 'Asien rundt'], vi: ['Nhật Bản', 'Úc', 'Châu Âu', 'Đông Nam Á'], en: ['Japan', 'Australia', 'Europe rail', 'Asia'] } },
+          { id: 'q5', da: 'Hvad var dit yndlingsfag?', vi: 'Môn học yêu thích nhất của bạn?', en: 'What was your favorite subject?', decoys: { da: ['Matematik', 'Idræt', 'Engelsk', 'Frikvarter'], vi: ['Toán', 'Thể dục', 'Tiếng Anh', 'Giờ ra chơi'], en: ['Math', 'Sports', 'English', 'Lunch break'] } },
+          { id: 'q6', da: 'Hvor ser du dig selv om 5 år?', vi: 'Bạn thấy mình ở đâu sau 5 năm nữa?', en: 'Where do you see yourself in 5 years?', decoys: { da: ['I drømmejobbet', 'På rejse', 'Studerer stadig', 'Selvstændig'], vi: ['Công việc mơ ước', 'Đang đi du lịch', 'Vẫn đang học', 'Khởi nghiệp'], en: ['Dream job', 'Traveling', 'Still studying', 'Self-employed'] } },
+          { id: 'q7', da: 'Hvad spiser du efter en sen fest?', vi: 'Món ăn đêm yêu thích sau tiệc?', en: 'Go-to late-night snack?', decoys: { da: ['Pizza', 'Durum/kebab', 'Burger', 'Nudler'], vi: ['Pizza', 'Kebab', 'Burger', 'Mì gói'], en: ['Pizza', 'Kebab', 'Burger', 'Noodles'] } }
+        ]
+      },
+      party: {
+        title: { da: 'Kender du gæsterne bedst?', vi: 'Bạn hiểu các vị khách đến đâu?', en: 'Who knows the guests best?' },
+        questions: [
+          { id: 'q1', da: 'Hvad er din hemmelige karaoke-sang?', vi: 'Bài tủ karaoke bí mật của bạn?', en: 'Secret karaoke song?', decoys: { da: ['Bohemian Rhapsody', 'Dancing Queen', 'Wonderwall', 'Jeg synger ikke!'], vi: ['Bohemian Rhapsody', 'Dancing Queen', 'Wonderwall', 'Không hát đâu!'], en: ['Bohemian Rhapsody', 'Dancing Queen', 'Wonderwall', 'I never sing!'] } },
+          { id: 'q2', da: 'Hvad er din livret?', vi: 'Món ăn yêu thích nhất của bạn?', en: 'What is your favorite food?', decoys: { da: ['Pizza', 'Sushi', 'Tacos', 'Bøf og fritter'], vi: ['Pizza', 'Sushi', 'Phở', 'Đồ nướng'], en: ['Pizza', 'Sushi', 'Tacos', 'Steak & fries'] } },
+          { id: 'q3', da: 'Strandferie eller storbyferie?', vi: 'Du lịch biển hay thành phố?', en: 'Beach or city vacation?', decoys: { da: ['Strandferie', 'Storbyferie', 'Skiferie', 'Hjemme på sofaen'], vi: ['Biển', 'Thành phố', 'Núi tuyết', 'Ở nhà'], en: ['Beach', 'City', 'Ski trip', 'Staycation'] } },
+          { id: 'q4', da: 'Hund eller kat?', vi: 'Chó hay mèo?', en: 'Dogs or cats?', decoys: { da: ['Hund', 'Kat', 'Begge', 'Ingen af delene'], vi: ['Chó', 'Mèo', 'Cả hai', 'Không nuôi'], en: ['Dogs', 'Cats', 'Both', 'Neither'] } },
+          { id: 'q5', da: 'Hvad er din yndlingsdrink til en fest?', vi: 'Đồ uống yêu thích trong bữa tiệc?', en: 'Favorite party drink?', decoys: { da: ['Gin & Tonic', 'Øl', 'Vin', 'Sodavand / mocktail'], vi: ['Gin & Tonic', 'Bia', 'Rượu vang', 'Nước ngọt'], en: ['Gin & Tonic', 'Beer', 'Wine', 'Mocktail / soda'] } },
+          { id: 'q6', da: 'Hvilken film har du set flest gange?', vi: 'Bộ phim bạn xem lại nhiều lần nhất?', en: 'Movie you have seen the most?', decoys: { da: ['Ringenes Herre', 'Harry Potter', 'Friends (serie)', 'Titanic'], vi: ['Chúa nhẫn', 'Harry Potter', 'Avengers', 'Titanic'], en: ['Lord of the Rings', 'Harry Potter', 'Avengers', 'Titanic'] } },
+          { id: 'q7', da: 'Er du den første eller sidste, der går hjem fra fest?', vi: 'Bạn thường về sớm hay ở lại cuối cùng?', en: 'First or last to leave a party?', decoys: { da: ['Den første', 'Den sidste', 'Lige i midten', 'Sniker mig ud!'], vi: ['Về đầu tiên', 'Ở lại cuối cùng', 'Giữa buổi', 'Chuồn êm!'], en: ['First to leave', 'Last to leave', 'Right in the middle', 'Irish exit!'] } }
+        ]
+      },
+      anniversary: {
+        title: { da: 'Kender du gæsterne bedst?', vi: 'Bạn hiểu các vị khách đến đâu?', en: 'Who knows the guests best?' },
+        questions: [
+          { id: 'q1', da: 'Hvor mange år har du kendt dagens hovedperson(er)?', vi: 'Bạn quen nhân vật chính bao nhiêu năm?', en: 'How many years have you known the honoree(s)?', decoys: { da: ['Under 5 år', '5-10 år', '10-20 år', 'Over 20 år'], vi: ['Dưới 5 năm', '5-10 năm', '10-20 năm', 'Hơn 20 năm'], en: ['Under 5 years', '5-10 years', '10-20 years', '20+ years'] } },
+          { id: 'q2', da: 'Hvad er din favorit-årstid?', vi: 'Mùa yêu thích nhất trong năm?', en: 'Favorite season of the year?', decoys: { da: ['Forår', 'Sommer', 'Efterår', 'Vinter'], vi: ['Xuân', 'Hạ', 'Thu', 'Đông'], en: ['Spring', 'Summer', 'Autumn', 'Winter'] } },
+          { id: 'q3', da: 'Hvad er din livret til en god middag?', vi: 'Món ăn yêu thích cho bữa tối?', en: 'Favorite dinner dish?', decoys: { da: ['Fisk', 'Bøf', 'Pasta', 'Asiatisk'], vi: ['Cá', 'Bít tết', 'Mì Ý', 'Món Á'], en: ['Fish', 'Steak', 'Pasta', 'Asian'] } },
+          { id: 'q4', da: 'Kaffe eller dessert først?', vi: 'Cà phê hay tráng miệng trước?', en: 'Coffee or dessert first?', decoys: { da: ['Dessert først', 'Kaffe først', 'Begge samtidigt', 'Bare kaffe'], vi: ['Tráng miệng', 'Cà phê', 'Cùng lúc', 'Chỉ cà phê'], en: ['Dessert first', 'Coffee first', 'Both at once', 'Just coffee'] } },
+          { id: 'q5', da: 'Hvilket land vil du helst besøge næste gang?', vi: 'Đất nước bạn muốn đến tiếp theo?', en: 'Country you want to visit next?', decoys: { da: ['Vietnam', 'Italien', 'Japan', 'Norge'], vi: ['Việt Nam', 'Ý', 'Nhật Bản', 'Na Uy'], en: ['Vietnam', 'Italy', 'Japan', 'Norway'] } },
+          { id: 'q6', da: 'Hvad laver du helst en søndag eftermiddag?', vi: 'Hoạt động yêu thích chiều Chủ nhật?', en: 'Favorite Sunday afternoon activity?', decoys: { da: ['Gåtur', 'Læse en bog', 'Se film/serie', 'Besøge familie'], vi: ['Đi dạo', 'Đọc sách', 'Xem phim', 'Thăm gia đình'], en: ['A walk', 'Reading', 'Movie/series', 'Visit family'] } },
+          { id: 'q7', da: 'Hvilken sang får dig altid i godt humør?', vi: 'Bài hát luôn làm bạn vui?', en: 'Song that always lifts your mood?', decoys: { da: ['ABBA', 'Queen', 'Kim Larsen', '80er-pop'], vi: ['ABBA', 'Queen', 'Nhạc trẻ', 'Nhạc 80s'], en: ['ABBA', 'Queen', 'Classic rock', '80s pop'] } }
+        ]
+      }
+    };
+
+    const getQuizPack = (themeId) => QUIZ_PACKS[themeId] || QUIZ_PACKS.party;
+
+    function getMissionPoints(player) {
+      if (!player || !Array.isArray(player.missions)) return 0;
+      return player.missions.filter((m) => m.done).length * POINTS_PER_MISSION;
+    }
+
+    function getPlayerPoints(player) {
+      if (!player) return 0;
+      const missionPts = getMissionPoints(player);
+      const quizPts = Number(player.quizPoints || 0);
+      const votePts = Number(player.votePoints || 0);
+      return missionPts + quizPts + votePts;
+    }
+
+    function compressImageFile(file, maxDim = 800, quality = 0.62) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Kunne ikke læse billedet'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => resolve(reader.result);
+          img.onload = () => {
+            try {
+              let { width, height } = img;
+              if (width > maxDim || height > maxDim) {
+                if (width >= height) {
+                  height = Math.round((height * maxDim) / width);
+                  width = maxDim;
+                } else {
+                  width = Math.round((width * maxDim) / height);
+                  height = maxDim;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, width, height);
+              const dataUrl = canvas.toDataURL('image/jpeg', quality);
+              resolve(dataUrl);
+            } catch (err) {
+              resolve(reader.result);
+            }
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
     const shuffle = (arr) => { const c = [...arr]; for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
     const findMission = (themeId, id) => (THEMES[themeId] || THEMES.party).missions.find((m) => m.id === id) || null;
     const generateRoomCode = () => { const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += ch[Math.floor(Math.random() * ch.length)]; return s; };
@@ -694,16 +955,23 @@
             else if (meta && meta.ev === 'text') m.evidence = '"Always laugh together!"';
           }
         });
-        return { id: d.id, name: d.name, zodiac: d.zodiac, missions: hand, updatedAt: now - d.minsAgo * 60000 };
+        return { id: d.id, name: d.name, zodiac: d.zodiac, missions: hand, quizPoints: 0, votePoints: 0, updatedAt: now - d.minsAgo * 60000 };
       });
     }
 
     let state = {
-      lang: 'da', themeId: 'party', missionCount: 5, lobbyMinutes: 10, lobbySecondsLeft: 600,
+      lang: 'da', themeId: 'party', missionCount: 5, lobbyMinutes: 15, lobbySecondsLeft: 900,
       phase: 'lobby', gameDurationMinutes: 90, gameStartedAt: null, unlockAllChapters: false, allowPhotosFromStart: false, revealThreshold: 3, maxSwaps: MAX_SWAPS, swapsEnabled: true,
       activeTab: 'missions', showAllLb: false, demoEnabled: false,
       selectedZodiacId: 'monkey', currentPlayer: null, roomId: null, isHost: false, hostParticipates: true,
-      demoPlayers: []
+      demoPlayers: [],
+      quizAnswers: {},
+      quizData: null,
+      quizPicks: {},
+      myQuizPicks: {},
+      scoredQuizIdxs: {},
+      quizDraft: {},
+      lastQuizFormKey: ''
     };
     state.demoPlayers = createDemoPlayers(state.themeId, state.missionCount);
 
@@ -740,11 +1008,40 @@
     async function syncPlayerToFirebase(roomId, player) {
       if (!roomId || !player) return;
       try {
+        const doneCount = player.missions.filter((m) => m.done).length;
+        const missionPoints = doneCount * POINTS_PER_MISSION;
+        const quizPoints = Number(player.quizPoints || 0);
+        const votePoints = Number(player.votePoints || 0);
+        const photos = {};
+        const missionsSynced = player.missions.map((m) => {
+          const meta = findMission(state.themeId, m.id);
+          const isPhoto = meta && meta.ev === 'photo';
+          if (isPhoto && m.evidence) {
+            photos[m.id] = m.evidence;
+          }
+          return {
+            id: m.id,
+            done: Boolean(m.done),
+            doneAt: m.doneAt || null,
+            evidence: isPhoto ? null : (m.evidence || null),
+            hasPhoto: Boolean(isPhoto && m.evidence)
+          };
+        });
         await update(ref(db, `sidequest/rooms/${roomId}`), { createdAt: Date.now(), theme: state.themeId });
         await set(ref(db, `sidequest/rooms/${roomId}/players/${player.id}`), {
-          id: player.id, name: player.name, zodiac: player.zodiac, updatedAt: player.updatedAt || Date.now(),
-          done: player.missions.filter((m) => m.done).length, total: player.missions.length,
-          swapsLeft: player.swapsLeft ?? MAX_SWAPS
+          id: player.id,
+          name: player.name,
+          zodiac: player.zodiac,
+          updatedAt: player.updatedAt || Date.now(),
+          done: doneCount,
+          total: player.missions.length,
+          missionPoints,
+          quizPoints,
+          votePoints,
+          points: missionPoints + quizPoints + votePoints,
+          swapsLeft: player.swapsLeft ?? (state.swapsEnabled ? state.maxSwaps : 0),
+          missions: missionsSynced,
+          photos
         });
       } catch (e) { console.warn('Firebase sync:', e); }
     }
@@ -771,16 +1068,45 @@
     }
 
     let unsubRoomConfig = null;
+    let unsubQuizAnswers = null;
+    let unsubQuiz = null;
+    let unsubQuizPicks = null;
     function subscribeRoom(roomId) {
       if (unsubPlayers) unsubPlayers();
       if (unsubTheme) unsubTheme();
       if (unsubRoomConfig) unsubRoomConfig();
+      if (unsubQuizAnswers) unsubQuizAnswers();
+      if (unsubQuiz) unsubQuiz();
+      if (unsubQuizPicks) unsubQuizPicks();
       unsubPlayers = onValue(ref(db, `sidequest/rooms/${roomId}/players`), (snap) => {
         const val = snap.val() || {};
-        firebasePlayers = Object.values(val).filter((pl) => !state.currentPlayer || pl.id !== state.currentPlayer.id).map((pl) => ({
-          id: pl.id, name: pl.name, zodiac: pl.zodiac || 'monkey', updatedAt: pl.updatedAt || Date.now(),
-          missions: Array.from({ length: pl.total || state.missionCount }, (_, i) => ({ id: 'sync_' + i, done: i < (pl.done || 0), doneAt: null, evidence: null }))
-        }));
+        firebasePlayers = Object.values(val).filter((pl) => !state.currentPlayer || pl.id !== state.currentPlayer.id).map((pl) => {
+          const photoMap = pl.photos || {};
+          const rawMissions = Array.isArray(pl.missions) ? pl.missions : null;
+          const missions = rawMissions
+            ? rawMissions.map((m) => ({
+                id: m.id,
+                done: Boolean(m.done),
+                doneAt: m.doneAt || null,
+                evidence: photoMap[m.id] || m.evidence || null
+              }))
+            : Array.from({ length: pl.total || state.missionCount }, (_, i) => ({
+                id: 'sync_' + i,
+                done: i < (pl.done || 0),
+                doneAt: null,
+                evidence: null
+              }));
+          return {
+            id: pl.id,
+            name: pl.name,
+            zodiac: pl.zodiac || 'monkey',
+            updatedAt: pl.updatedAt || Date.now(),
+            quizPoints: Number(pl.quizPoints || 0),
+            votePoints: Number(pl.votePoints || 0),
+            photos: photoMap,
+            missions
+          };
+        });
         render();
       });
       unsubTheme = onValue(ref(db, `sidequest/rooms/${roomId}/theme`), (snap) => {
@@ -797,7 +1123,7 @@
           return;
         }
         hadRoom = true;
-        if (cfg.phase && (cfg.phase === 'lobby' || cfg.phase === 'active')) state.phase = cfg.phase;
+        if (cfg.phase && (cfg.phase === 'lobby' || cfg.phase === 'active' || cfg.phase === 'quiz')) state.phase = cfg.phase;
         if (typeof cfg.revealThreshold === 'number') state.revealThreshold = cfg.revealThreshold;
         if (typeof cfg.gameDurationMinutes === 'number') state.gameDurationMinutes = cfg.gameDurationMinutes;
         if (typeof cfg.gameStartedAt === 'number' || cfg.gameStartedAt === null) state.gameStartedAt = cfg.gameStartedAt;
@@ -805,19 +1131,48 @@
         if (typeof cfg.allowPhotosFromStart === 'boolean') state.allowPhotosFromStart = cfg.allowPhotosFromStart;
         if (typeof cfg.maxSwaps === 'number') state.maxSwaps = cfg.maxSwaps;
         if (typeof cfg.swapsEnabled === 'boolean') state.swapsEnabled = cfg.swapsEnabled;
-        if (typeof cfg.lobbyEndsAt === 'number' && state.phase === 'lobby') {
-          state.lobbySecondsLeft = Math.max(0, Math.round((cfg.lobbyEndsAt - Date.now()) / 1000));
+        if (typeof cfg.lobbyMinutes === 'number') state.lobbyMinutes = cfg.lobbyMinutes;
+        if (state.phase === 'lobby') {
+          if (state.lobbyMinutes === 0) {
+            state.lobbySecondsLeft = 0;
+          } else if (typeof cfg.lobbyEndsAt === 'number') {
+            state.lobbySecondsLeft = Math.max(0, Math.round((cfg.lobbyEndsAt - Date.now()) / 1000));
+          }
         }
         render();
+      });
+      unsubQuizAnswers = onValue(ref(db, `sidequest/rooms/${roomId}/quizAnswers`), (snap) => {
+        state.quizAnswers = snap.val() || {};
+        if (state.phase === 'lobby') renderLobbyQuizCard();
+      });
+      unsubQuiz = onValue(ref(db, `sidequest/rooms/${roomId}/quiz`), (snap) => {
+        state.quizData = snap.val() || null;
+        if (state.quizData && state.quizData.status === 'revealed') {
+          checkAndAwardQuizPoints(state.quizData.currentIndex || 0);
+        }
+        if (state.phase === 'quiz') renderQuizView();
+      });
+      unsubQuizPicks = onValue(ref(db, `sidequest/rooms/${roomId}/quizPicks`), (snap) => {
+        state.quizPicks = snap.val() || {};
+        if (state.phase === 'quiz') renderQuizView();
       });
     }
 
     let lobbyInterval = null;
     let lastUnlockedCount = -1;
+    let timerTick = 0;
     function startTimerLoop() {
       clearInterval(lobbyInterval);
+      timerTick = 0;
       lobbyInterval = setInterval(() => {
+        timerTick++;
+        const isFullSec = timerTick % 2 === 0;
         if (state.phase === 'lobby') {
+          if (!isFullSec) return;
+          if (state.lobbyMinutes === 0) {
+            updateTimerUI();
+            return;
+          }
           if (state.lobbySecondsLeft > 0) {
             state.lobbySecondsLeft--;
             updateTimerUI();
@@ -851,17 +1206,29 @@
             lastUnlockedCount = chInfo.unlocked;
           }
         }
-      }, 1000);
+        if (state.phase === 'quiz' && state.quizData && state.quizData.status === 'open') {
+          updateQuizTimerUI();
+        }
+      }, 500);
     }
 
     function updateTimerUI() {
-      const mins = Math.floor(state.lobbySecondsLeft / 60), secs = state.lobbySecondsLeft % 60;
       const el = document.getElementById('lobby-timer-text');
-      if (el) el.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-      const totalSecs = state.lobbyMinutes * 60, circ = 2 * Math.PI * 52;
+      const subEl = document.getElementById('lobby-timer-sub');
       const ring = document.getElementById('timer-ring-progress');
-      if (ring) ring.style.strokeDashoffset = totalSecs > 0 ? circ * (1 - state.lobbySecondsLeft / totalSecs) : circ;
       const container = document.getElementById('timer-container');
+      if (state.lobbyMinutes === 0) {
+        if (el) el.textContent = '∞';
+        if (subEl) subEl.textContent = 'Venter på vært';
+        if (ring) ring.style.strokeDashoffset = 0;
+        if (container) container.classList.remove('timer-urgent');
+        return;
+      }
+      const mins = Math.floor(state.lobbySecondsLeft / 60), secs = state.lobbySecondsLeft % 60;
+      if (el) el.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      if (subEl) subEl.textContent = UI[state.lang].lobbyTimerSub;
+      const totalSecs = state.lobbyMinutes * 60, circ = 2 * Math.PI * 52;
+      if (ring) ring.style.strokeDashoffset = totalSecs > 0 ? circ * (1 - state.lobbySecondsLeft / totalSecs) : circ;
       if (container) container.classList.toggle('timer-urgent', state.lobbySecondsLeft <= 60 && state.lobbySecondsLeft > 0);
     }
 
@@ -882,17 +1249,25 @@
         btn.style.color = active ? 'var(--accent-text)' : 'var(--text-secondary)';
       });
       const pBadge = document.getElementById('phase-badge');
-      pBadge.textContent = state.phase === 'lobby' ? t.phaseLobby : t.phaseActive;
-      pBadge.style.background = state.phase === 'lobby' ? 'var(--accent-soft)' : 'var(--success-soft)';
-      pBadge.style.color = state.phase === 'lobby' ? 'var(--accent)' : 'var(--success)';
-      document.getElementById('nav-missions-label').textContent = t.navMissions;
+      pBadge.textContent = state.phase === 'lobby' ? t.phaseLobby : (state.phase === 'quiz' ? 'RUNDE 2' : t.phaseActive);
+      pBadge.style.background = state.phase === 'lobby' ? 'var(--accent-soft)' : (state.phase === 'quiz' ? 'var(--accent-soft)' : 'var(--success-soft)');
+      pBadge.style.color = state.phase === 'lobby' ? 'var(--accent)' : (state.phase === 'quiz' ? 'var(--accent)' : 'var(--success)');
+      document.getElementById('nav-missions-label').textContent = state.phase === 'quiz' ? 'Runde 2' : t.navMissions;
       document.getElementById('nav-lb-label').textContent = t.navLb;
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.activeTab));
 
-      const vCheckin = document.getElementById('view-checkin'), vMissions = document.getElementById('view-missions'), vLb = document.getElementById('view-leaderboard');
-      if (state.activeTab === 'leaderboard') { vCheckin.classList.add('hidden'); vMissions.classList.add('hidden'); vLb.classList.remove('hidden'); renderLeaderboard(); }
-      else if (!state.currentPlayer) { vCheckin.classList.remove('hidden'); vMissions.classList.add('hidden'); vLb.classList.add('hidden'); renderCheckin(); }
-      else { vCheckin.classList.add('hidden'); vMissions.classList.remove('hidden'); vLb.classList.add('hidden'); renderLobbyAndMissions(); }
+      const vCheckin = document.getElementById('view-checkin'), vMissions = document.getElementById('view-missions'), vQuiz = document.getElementById('view-quiz'), vLb = document.getElementById('view-leaderboard');
+      const isHostSpectator = state.isHost && state.roomId && !state.currentPlayer;
+      vCheckin.classList.add('hidden'); vMissions.classList.add('hidden'); vQuiz.classList.add('hidden'); vLb.classList.add('hidden');
+      if (state.activeTab === 'leaderboard') {
+        vLb.classList.remove('hidden'); renderLeaderboard();
+      } else if (!state.currentPlayer && !isHostSpectator) {
+        vCheckin.classList.remove('hidden'); renderCheckin();
+      } else if (state.phase === 'quiz') {
+        vQuiz.classList.remove('hidden'); renderQuizView();
+      } else {
+        vMissions.classList.remove('hidden'); renderLobbyAndMissions();
+      }
     }
 
     function renderCheckin() {
@@ -973,18 +1348,35 @@
 
     function renderLobbyAndMissions() {
       const t = UI[state.lang], p = state.currentPlayer;
-      if (!p) return;
+      const isHostSpectator = state.isHost && state.roomId && !p;
+      if (!p && !isHostSpectator) return;
       updateRoomShareUI(state.roomId);
+
+      const hostBanner = document.getElementById('host-only-banner');
+      const playerCard = document.getElementById('player-status-card');
+      if (hostBanner) {
+        hostBanner.classList.toggle('hidden', !isHostSpectator);
+        if (isHostSpectator) {
+          const pack = getQuizPack(state.themeId);
+          document.getElementById('host-only-title').textContent = isCoupleTheme(state.themeId)
+            ? `${pack.coupleLabel[state.lang]} · Værts-tilstand`
+            : 'Du styrer spillet (tilskuer)';
+          document.getElementById('host-only-desc').textContent = isCoupleTheme(state.themeId)
+            ? 'I deltager ikke som almindelige spillere — udfyld i stedet de 7 hemmelige spørgsmål herunder til Runde 2.'
+            : 'Brug kontrolpanelet for at starte missioner eller Runde 2.';
+        }
+      }
+      if (playerCard) playerCard.classList.toggle('hidden', isHostSpectator);
 
       const lobbyCard = document.getElementById('lobby-card');
       lobbyCard.classList.toggle('hidden', state.phase !== 'lobby');
       if (state.phase === 'lobby') {
         document.getElementById('lobby-heading').textContent = t.lobbyHeading;
-        document.getElementById('lobby-sub').textContent = t.lobbySub;
+        document.getElementById('lobby-sub').textContent = state.lobbyMinutes === 0 ? 'Ingen navne vises endnu! Værten starter spillet, når alle er klar — brug tiden på at svare på spørgsmålene eller bytte missioner.' : t.lobbySub;
         document.getElementById('lobby-timer-sub').textContent = t.lobbyTimerSub;
         updateTimerUI();
         const others = firebasePlayers.length > 0 ? firebasePlayers : (state.demoEnabled ? state.demoPlayers : []);
-        const allPlayers = [...others, p];
+        const allPlayers = p ? [...others, p] : [...others];
         document.getElementById('lobby-player-count').textContent = t.playersReady(allPlayers.length);
         const grid = document.getElementById('lobby-avatar-grid'); grid.innerHTML = '';
         allPlayers.forEach((pl) => {
@@ -994,7 +1386,7 @@
           const isRev = remCnt <= state.revealThreshold;
           const chip = document.createElement('div');
           chip.className = `avatar-pop logo-ring relative flex h-12 w-12 items-center justify-center rounded-2xl p-1 ${isRev ? 'revealed-glow' : ''}`;
-          if (pl.id === p.id) chip.style.transform = 'scale(1.06)';
+          if (p && pl.id === p.id) chip.style.transform = 'scale(1.06)';
           chip.title = isRev ? `${pl.name} (${remCnt})` : getZodiacById(pl.zodiac)[state.lang];
           chip.innerHTML = `
             ${getZodiacSvg(pl.zodiac, 'w-10 h-10')}
@@ -1004,12 +1396,20 @@
         });
       }
 
+      renderLobbyQuizCard();
+      if (!p) {
+        document.getElementById('chapter-banner')?.classList.add('hidden');
+        document.getElementById('missions-list').innerHTML = state.phase === 'active'
+          ? '<div class="glass rounded-3xl p-6 text-center text-sm font-semibold" style="color: var(--text-secondary);">Missionerne er i gang! Følg med på Top 5, eller start Runde 2 (Quiz) i kontrolpanelet, når I er klar.</div>'
+          : '';
+        return;
+      }
       document.getElementById('my-avatar-badge').innerHTML = getZodiacSvg(p.zodiac, 'w-10 h-10');
       document.getElementById('missions-greeting').textContent = `${t.yourMissions} • ${getZodiacById(p.zodiac)[state.lang]}`;
       document.getElementById('missions-player-name').textContent = p.name;
 
       const total = p.missions.length, done = p.missions.filter((m) => m.done).length, remaining = total - done;
-      document.getElementById('missions-score-pill').textContent = `${done}/${total}`;
+      document.getElementById('missions-score-pill').textContent = `${getPlayerPoints(p)} pt · ${done}/${total}`;
       document.getElementById('missions-progress-bar').style.width = `${total > 0 ? Math.round((done / total) * 100) : 0}%`;
 
       const swapsPill = document.getElementById('swaps-left-pill');
@@ -1048,14 +1448,25 @@
         }
 
         const waveBadge = idx < Math.ceil(p.missions.length * 0.4) ? 'AKT 1' : (idx < Math.ceil(p.missions.length * 0.75) ? 'AKT 2' : 'AKT 3');
-        inner.innerHTML = `<div class="flex items-start justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><span class="rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider" style="${needsEv ? 'background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);' : 'background: var(--badge-bg); color: var(--text-secondary);'}">${t.evLabels[meta.ev]}</span><span class="rounded-md px-1.5 py-0.5 text-[9px] font-extrabold uppercase" style="background: var(--badge-bg); color: var(--text-secondary);">${waveBadge}</span><span class="text-[11px] font-bold" style="color: var(--text-muted);">#${idx + 1}</span>${pm.swapped ? `<span class="rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase" style="background: var(--badge-bg); color: var(--text-secondary);">🔄</span>` : ''}</div>${(state.phase === 'lobby' && state.swapsEnabled && !pm.done) ? `<button type="button" data-swap-idx="${idx}" ${p.swapsLeft > 0 ? '' : 'disabled'} class="elevated rounded-xl px-3 py-1 text-xs font-bold disabled:opacity-35">🔄 ${t.btnSwap}</button>` : ''}</div><p class="mt-2 text-sm font-semibold leading-snug sm:text-[15px] ${pm.done ? 'line-through opacity-75' : ''} ${isWaveLocked ? 'opacity-60' : ''}">${escapeHtml(meta[state.lang])}</p>${isWaveLocked ? '' : evHtml}<div class="mt-3.5">${state.phase === 'lobby' ? `<div class="elevated rounded-xl py-2 text-center text-xs font-bold" style="color: var(--text-muted);">🔒 ${t.lockedUntilStart}</div>` : (isWaveLocked ? `<div class="elevated rounded-xl py-2 text-center text-xs font-bold" style="color: var(--text-muted);">⏳ Låses op i næste kapitel (${state.gameDurationMinutes} min-spil)</div>` : `<button type="button" data-toggle-idx="${idx}" ${(!pm.done && !canComplete) ? 'disabled' : ''} class="w-full rounded-xl py-2.5 text-sm font-extrabold transition ${pm.done ? '' : 'accent-btn'}" style="${pm.done ? 'background: var(--success-soft); color: var(--success); border: 1px solid rgba(34,197,94,0.45);' : ''}">${pm.done ? t.btnCompleted : (needsEv && !hasEv ? t.evidenceRequired : t.btnComplete)}</button>`)}</div>`;
+        inner.innerHTML = `<div class="flex items-start justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><span class="rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider" style="${needsEv ? 'background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);' : 'background: var(--badge-bg); color: var(--text-secondary);'}">${t.evLabels[meta.ev]}</span><span class="rounded-md px-1.5 py-0.5 text-[9px] font-extrabold uppercase" style="background: var(--badge-bg); color: var(--text-secondary);">${waveBadge}</span><span class="rounded-md px-1.5 py-0.5 text-[9px] font-extrabold" style="background: var(--accent-soft); color: var(--accent);">+${POINTS_PER_MISSION} pt</span><span class="text-[11px] font-bold" style="color: var(--text-muted);">#${idx + 1}</span>${pm.swapped ? `<span class="rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase" style="background: var(--badge-bg); color: var(--text-secondary);">🔄</span>` : ''}</div>${(state.phase === 'lobby' && state.swapsEnabled && !pm.done) ? `<button type="button" data-swap-idx="${idx}" ${p.swapsLeft > 0 ? '' : 'disabled'} class="elevated rounded-xl px-3 py-1 text-xs font-bold disabled:opacity-35">🔄 ${t.btnSwap}</button>` : ''}</div><p class="mt-2 text-sm font-semibold leading-snug sm:text-[15px] ${pm.done ? 'line-through opacity-75' : ''} ${isWaveLocked ? 'opacity-60' : ''}">${escapeHtml(meta[state.lang])}</p>${isWaveLocked ? '' : evHtml}<div class="mt-3.5">${state.phase === 'lobby' ? `<div class="elevated rounded-xl py-2 text-center text-xs font-bold" style="color: var(--text-muted);">🔒 ${t.lockedUntilStart}</div>` : (isWaveLocked ? `<div class="elevated rounded-xl py-2 text-center text-xs font-bold" style="color: var(--text-muted);">⏳ Låses op i næste kapitel (${state.gameDurationMinutes} min-spil)</div>` : `<button type="button" data-toggle-idx="${idx}" ${(!pm.done && !canComplete) ? 'disabled' : ''} class="w-full rounded-xl py-2.5 text-sm font-extrabold transition ${pm.done ? '' : 'accent-btn'}" style="${pm.done ? 'background: var(--success-soft); color: var(--success); border: 1px solid rgba(34,197,94,0.45);' : ''}">${pm.done ? t.btnCompleted : (needsEv && !hasEv ? t.evidenceRequired : t.btnComplete)}</button>`)}</div>`;
         wrap.appendChild(inner); list.appendChild(wrap);
       });
 
       list.querySelectorAll('[data-swap-idx]').forEach((b) => b.onclick = () => swapMission(Number(b.dataset.swapIdx)));
-      list.querySelectorAll('[data-photo-idx]').forEach((inp) => inp.onchange = (e) => {
+      list.querySelectorAll('[data-photo-idx]').forEach((inp) => inp.onchange = async (e) => {
         const f = e.target.files[0]; if (!f) return;
-        const r = new FileReader(); r.onload = () => { state.currentPlayer.missions[Number(inp.dataset.photoIdx)].evidence = r.result; renderLobbyAndMissions(); }; r.readAsDataURL(f);
+        const idx = Number(inp.dataset.photoIdx);
+        try {
+          const compressed = await compressImageFile(f, 800, 0.62);
+          state.currentPlayer.missions[idx].evidence = compressed;
+          state.currentPlayer.updatedAt = Date.now();
+          renderLobbyAndMissions();
+          await syncPlayerToFirebase(state.roomId, state.currentPlayer);
+          showToast('Foto komprimeret og gemt ✓');
+        } catch (err) {
+          console.warn('Photo compression failed:', err);
+          showToast('Kunne ikke indlæse foto — prøv igen');
+        }
       });
       list.querySelectorAll('[data-ev-idx]').forEach((inp) => inp.oninput = (e) => {
         const idx = Number(inp.dataset.evIdx); state.currentPlayer.missions[idx].evidence = e.target.value;
@@ -1095,13 +1506,465 @@
       }, 240);
     }
 
+    function renderLobbyQuizCard() {
+      const card = document.getElementById('lobby-quiz-card');
+      if (!card) return;
+      const show = state.phase === 'lobby' && Boolean(state.roomId);
+      card.classList.toggle('hidden', !show);
+      if (!show) return;
+
+      const pack = getQuizPack(state.themeId);
+      const coupleMode = isCoupleTheme(state.themeId);
+      document.getElementById('lobby-quiz-title').textContent = pack.title[state.lang];
+
+      const lockedBox = document.getElementById('lobby-quiz-locked-msg');
+      const formWrap = document.getElementById('lobby-quiz-form-wrap');
+      const progressEl = document.getElementById('lobby-quiz-progress');
+      const subEl = document.getElementById('lobby-quiz-sub');
+
+      if (coupleMode && !state.isHost) {
+        formWrap.classList.add('hidden');
+        lockedBox.classList.remove('hidden');
+        const cAns = (state.quizAnswers.couple && state.quizAnswers.couple.answers) || {};
+        const answered = pack.questions.filter((q) => String(cAns[q.id] || '').trim().length > 0).length;
+        progressEl.textContent = `${answered}/7`;
+        const cName = pack.coupleLabel[state.lang];
+        subEl.textContent = `${cName} forbereder Runde 2.`;
+        lockedBox.textContent = answered >= 7
+          ? `🔒 ${cName} har svaret på alle 7 hemmelige spørgsmål! Svarene afsløres i Runde 2.`
+          : `🔒 ${cName} besvarer 7 hemmelige spørgsmål til Runde 2 (${answered}/7 klar).`;
+        return;
+      }
+
+      lockedBox.classList.add('hidden');
+      formWrap.classList.remove('hidden');
+
+      const ownerKey = coupleMode ? 'couple' : (state.currentPlayer ? state.currentPlayer.id : null);
+      if (!ownerKey) {
+        formWrap.classList.add('hidden');
+        return;
+      }
+
+      subEl.textContent = coupleMode
+        ? 'Skriv jeres 7 hemmelige svar — gæsterne kan ikke se dem, før de gætter i Runde 2!'
+        : 'Svar på 7 hurtige spørgsmål om dig selv. I Runde 2 trækker spillet 7 tilfældige spørgsmål fra gæsterne!';
+
+      const savedAnswers = (state.quizAnswers[ownerKey] && state.quizAnswers[ownerKey].answers) || {};
+      const formKey = `${state.roomId}_${state.themeId}_${state.lang}_${ownerKey}`;
+      const inputsWrap = document.getElementById('lobby-quiz-inputs');
+
+      if (state.lastQuizFormKey !== formKey) {
+        state.lastQuizFormKey = formKey;
+        state.quizDraft = { ...savedAnswers };
+        inputsWrap.innerHTML = '';
+        const updateDraftProgress = () => {
+          const cnt = pack.questions.filter((q) => String(state.quizDraft[q.id] || '').trim().length > 0).length;
+          progressEl.textContent = `${cnt}/7`;
+          document.getElementById('lobby-quiz-saved-hint').textContent = 'Ikke gemt endnu…';
+        };
+        pack.questions.forEach((q, idx) => {
+          const curVal = String(state.quizDraft[q.id] || '').trim();
+          const presets = (q.decoys && q.decoys[state.lang]) || [];
+          const isCustom = curVal.length > 0 && !presets.some((pr) => pr.toLowerCase() === curVal.toLowerCase());
+          const row = document.createElement('div');
+          row.className = 'elevated rounded-2xl p-3';
+          const pillsHtml = presets.map((pr) => {
+            const active = curVal.toLowerCase() === pr.toLowerCase();
+            return `<button type="button" data-lq-pill="${q.id}" data-lq-val="${escapeHtml(pr)}" class="lq-pill rounded-xl px-2.5 py-1.5 text-left text-[11px] font-bold ${active ? 'active' : ''}">${escapeHtml(pr)}</button>`;
+          }).join('');
+          row.innerHTML = `
+            <label class="mb-2 block text-xs font-bold" style="color: var(--text-primary);">${idx + 1}. ${escapeHtml(q[state.lang])}</label>
+            <div class="grid grid-cols-2 gap-1.5">${pillsHtml}</div>
+            <input type="text" maxlength="80" data-lq-id="${q.id}" value="${isCustom ? escapeHtml(curVal) : ''}" class="themed-input mt-2 w-full rounded-xl px-3 py-1.5 text-[11px] font-medium" placeholder="Eller skriv dit eget svar..." />
+          `;
+          inputsWrap.appendChild(row);
+        });
+        inputsWrap.querySelectorAll('[data-lq-pill]').forEach((btn) => {
+          btn.onclick = () => {
+            const qId = btn.dataset.lqPill;
+            const val = btn.dataset.lqVal;
+            state.quizDraft[qId] = val;
+            inputsWrap.querySelectorAll(`[data-lq-pill="${qId}"]`).forEach((b) => b.classList.toggle('active', b === btn));
+            const customInp = inputsWrap.querySelector(`[data-lq-id="${qId}"]`);
+            if (customInp) customInp.value = '';
+            updateDraftProgress();
+          };
+        });
+        inputsWrap.querySelectorAll('[data-lq-id]').forEach((inp) => {
+          inp.oninput = (e) => {
+            const qId = inp.dataset.lqId;
+            const val = e.target.value;
+            state.quizDraft[qId] = val;
+            inputsWrap.querySelectorAll(`[data-lq-pill="${qId}"]`).forEach((b) => b.classList.remove('active'));
+            updateDraftProgress();
+          };
+        });
+      }
+
+      const currentCount = pack.questions.filter((q) => String(state.quizDraft[q.id] || '').trim().length > 0).length;
+      const savedCount = pack.questions.filter((q) => String(savedAnswers[q.id] || '').trim().length > 0).length;
+      progressEl.textContent = `${currentCount}/7`;
+      if (savedCount > 0 && document.getElementById('lobby-quiz-saved-hint').textContent !== 'Ikke gemt endnu…') {
+        document.getElementById('lobby-quiz-saved-hint').textContent = `Gemt (${savedCount}/7) ✓`;
+      }
+      document.getElementById('save-lobby-quiz-btn').textContent = coupleMode ? 'Gem hemmelige svar 🔒' : 'Gem mine svar ✓';
+    }
+
+    async function saveLobbyQuizAnswers() {
+      if (!state.roomId) return;
+      const pack = getQuizPack(state.themeId);
+      const coupleMode = isCoupleTheme(state.themeId);
+      const ownerKey = coupleMode ? 'couple' : (state.currentPlayer ? state.currentPlayer.id : null);
+      if (!ownerKey) return;
+      const ownerName = coupleMode ? pack.coupleLabel[state.lang] : state.currentPlayer.name;
+      const cleaned = {};
+      let count = 0;
+      pack.questions.forEach((q) => {
+        const val = String(state.quizDraft[q.id] || '').trim();
+        if (val) { cleaned[q.id] = val; count++; }
+      });
+      if (count === 0) {
+        showToast('Skriv mindst ét svar før du gemmer');
+        return;
+      }
+      try {
+        await set(ref(db, `sidequest/rooms/${state.roomId}/quizAnswers/${ownerKey}`), {
+          id: ownerKey,
+          name: ownerName,
+          answers: cleaned,
+          updatedAt: Date.now()
+        });
+        document.getElementById('lobby-quiz-saved-hint').textContent = `Gemt (${count}/7) ✓`;
+        showToast(coupleMode ? 'Hemmelige svar gemt 🔒' : 'Dine svar til Runde 2 er gemt ✓');
+      } catch (e) {
+        console.warn('saveLobbyQuizAnswers:', e);
+        showToast('Kunne ikke gemme svar');
+      }
+    }
+
+    function buildOptionsForQuestion(correct, poolAnswers, fallbackDecoys) {
+      const opts = [];
+      const seen = new Set();
+      const add = (txt) => {
+        const clean = String(txt || '').trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (!seen.has(key)) { seen.add(key); opts.push(clean); }
+      };
+      add(correct);
+      for (const a of shuffle(poolAnswers || [])) {
+        if (opts.length >= 4) break;
+        add(a);
+      }
+      for (const d of shuffle(fallbackDecoys || [])) {
+        if (opts.length >= 4) break;
+        add(d);
+      }
+      return shuffle(opts);
+    }
+
+    async function startQuizRound() {
+      if (!state.roomId) {
+        showToast('Opret eller åbn et rum først');
+        return;
+      }
+      const pack = getQuizPack(state.themeId);
+      const coupleMode = isCoupleTheme(state.themeId);
+      let questions = [];
+
+      if (coupleMode) {
+        let cAns = (state.quizAnswers.couple && state.quizAnswers.couple.answers) || {};
+        if (Object.keys(cAns).length === 0 && state.demoEnabled) {
+          cAns = {};
+          pack.questions.forEach((q) => { cAns[q.id] = q.decoys[state.lang][0]; });
+        }
+        pack.questions.forEach((q) => {
+          const ans = String(cAns[q.id] || '').trim();
+          if (ans) {
+            questions.push({
+              qId: q.id,
+              subjectId: 'couple',
+              subjectName: pack.coupleLabel[state.lang],
+              prompt: { da: q.da, vi: q.vi, en: q.en },
+              correctAnswer: ans,
+              options: buildOptionsForQuestion(ans, [], q.decoys[state.lang])
+            });
+          }
+        });
+        if (questions.length === 0) {
+          showToast('Udfyld mindst ét hemmeligt svar i lobbyen først');
+          return;
+        }
+      } else {
+        let entries = Object.values(state.quizAnswers || {}).filter((e) => e && e.id !== 'couple' && e.answers && Object.keys(e.answers).length > 0);
+        if (entries.length === 0 && state.demoEnabled) {
+          entries = state.demoPlayers.map((dp, i) => {
+            const ans = {};
+            pack.questions.forEach((q, qi) => { ans[q.id] = q.decoys[state.lang][(i + qi) % q.decoys[state.lang].length]; });
+            return { id: dp.id, name: dp.name, answers: ans };
+          });
+        }
+        if (entries.length === 0) {
+          showToast('Ingen gæster har besvaret lobby-spørgsmålene endnu');
+          return;
+        }
+        // Build lookup of all answers per questionId for decoys
+        const allByQ = {};
+        entries.forEach((e) => {
+          Object.entries(e.answers).forEach(([qId, val]) => {
+            if (!allByQ[qId]) allByQ[qId] = [];
+            if (String(val || '').trim()) allByQ[qId].push(String(val).trim());
+          });
+        });
+
+        // Pick up to 7 questions, max 1 per guest while possible
+        const shuffledQ = shuffle(pack.questions);
+        const usageCount = {};
+        entries.forEach((e) => { usageCount[e.id] = 0; });
+
+        for (const q of shuffledQ) {
+          if (questions.length >= 7) break;
+          const candidates = entries.filter((e) => String(e.answers[q.id] || '').trim().length > 0);
+          if (!candidates.length) continue;
+          const minUse = Math.min(...candidates.map((c) => usageCount[c.id] || 0));
+          const leastUsed = shuffle(candidates.filter((c) => (usageCount[c.id] || 0) === minUse));
+          const chosen = leastUsed[0];
+          usageCount[chosen.id] = (usageCount[chosen.id] || 0) + 1;
+          const ans = String(chosen.answers[q.id]).trim();
+          const otherAnswers = (allByQ[q.id] || []).filter((a) => a.toLowerCase() !== ans.toLowerCase());
+          questions.push({
+            qId: q.id,
+            subjectId: chosen.id,
+            subjectName: chosen.name,
+            prompt: { da: q.da, vi: q.vi, en: q.en },
+            correctAnswer: ans,
+            options: buildOptionsForQuestion(ans, otherAnswers, q.decoys[state.lang])
+          });
+        }
+      }
+
+      state.myQuizPicks = {};
+      state.scoredQuizIdxs = {};
+      state.phase = 'quiz';
+      state.activeTab = 'missions';
+      const nowTs = Date.now();
+      const payload = {
+        isCouple: coupleMode,
+        questions,
+        currentIndex: 0,
+        status: 'open',
+        startedAt: nowTs,
+        questionStartedAt: nowTs,
+        questionDurationSec: QUIZ_DURATION_SEC
+      };
+      state.quizData = payload;
+      state.quizPicks = {};
+      await set(ref(db, `sidequest/rooms/${state.roomId}/quizPicks`), null);
+      await set(ref(db, `sidequest/rooms/${state.roomId}/quiz`), payload);
+      await syncRoomConfigToFirebase(state.roomId, { phase: 'quiz' });
+      render();
+      renderAdmin();
+      showToast('Runde 2 (Quiz) er startet! 🎉');
+    }
+
+    function getQuizRemainingSec() {
+      const qd = state.quizData;
+      if (!qd || qd.status !== 'open') return 0;
+      const dur = Number(qd.questionDurationSec || QUIZ_DURATION_SEC);
+      const started = Number(qd.questionStartedAt || qd.startedAt || Date.now());
+      const elapsed = (Date.now() - started) / 1000;
+      return Math.max(0, dur - elapsed);
+    }
+
+    function updateQuizTimerUI() {
+      const qd = state.quizData;
+      const pill = document.getElementById('quiz-timer-pill');
+      const bar = document.getElementById('quiz-timer-bar');
+      if (!qd || !pill || !bar) return;
+      const dur = Number(qd.questionDurationSec || QUIZ_DURATION_SEC);
+      if (qd.status !== 'open') {
+        pill.textContent = qd.status === 'revealed' ? '✓ Afsløret' : '🏆 Slut';
+        pill.style.background = 'var(--badge-bg)';
+        pill.style.color = 'var(--text-secondary)';
+        bar.style.width = '0%';
+        return;
+      }
+      const rem = getQuizRemainingSec();
+      const remInt = Math.ceil(rem);
+      const pct = Math.max(0, Math.min(100, (rem / dur) * 100));
+      pill.textContent = remInt > 0 ? `⏱ ${remInt}s` : '⏰ Tid slut';
+      bar.style.width = `${pct}%`;
+      if (remInt <= 5 && remInt > 0) {
+        pill.style.background = 'rgba(225, 29, 72, 0.16)';
+        pill.style.color = 'var(--danger)';
+        pill.style.borderColor = 'var(--danger)';
+        bar.style.background = 'var(--danger)';
+      } else if (remInt <= 0) {
+        pill.style.background = 'rgba(225, 29, 72, 0.22)';
+        pill.style.color = 'var(--danger)';
+        pill.style.borderColor = 'var(--danger)';
+        bar.style.background = 'var(--danger)';
+        const opts = document.querySelectorAll('#quiz-options-list button');
+        opts.forEach((b) => { b.disabled = true; });
+        const stEl = document.getElementById('quiz-pick-status');
+        if (stEl && stEl.textContent === 'Vælg et svar…') stEl.textContent = '⏰ Tiden er gået!';
+      } else {
+        pill.style.background = 'var(--accent-soft)';
+        pill.style.color = 'var(--accent)';
+        pill.style.borderColor = 'var(--accent)';
+        bar.style.background = 'linear-gradient(90deg, var(--accent), var(--accent-2))';
+      }
+    }
+
+    function extractPickAnswer(raw) {
+      if (raw && typeof raw === 'object') return raw.answer || '';
+      return raw || '';
+    }
+
+    async function checkAndAwardQuizPoints(qIdx) {
+      const p = state.currentPlayer;
+      const qd = state.quizData;
+      if (!p || !qd || !qd.questions || !qd.questions[qIdx]) return;
+      if (state.scoredQuizIdxs[qIdx]) return;
+      if (qd.isCouple && state.isHost) return;
+      const rawPick = state.myQuizPicks[qIdx] || (state.quizPicks[qIdx] && state.quizPicks[qIdx][p.id]);
+      const myAns = extractPickAnswer(rawPick);
+      if (!myAns) return;
+      state.scoredQuizIdxs[qIdx] = true;
+      if (myAns === qd.questions[qIdx].correctAnswer) {
+        const ratio = (rawPick && typeof rawPick === 'object' && typeof rawPick.speedRatio === 'number') ? rawPick.speedRatio : 0;
+        const bonus = Math.round(QUIZ_SPEED_BONUS * Math.max(0, Math.min(1, ratio)));
+        const gained = POINTS_PER_QUIZ + bonus;
+        p.quizPoints = Number(p.quizPoints || 0) + gained;
+        p.updatedAt = Date.now();
+        launchConfetti(45);
+        showToast(bonus > 0 ? `Rigtigt! +${gained} pt (inkl. +${bonus} fartbonus) ⚡` : `Rigtigt svar! +${gained} pt 🎉`);
+        await syncPlayerToFirebase(state.roomId, p);
+      }
+    }
+
+    function renderQuizView() {
+      const qd = state.quizData;
+      const pack = getQuizPack(state.themeId);
+      document.getElementById('quiz-round-title').textContent = pack.title[state.lang];
+      const activeBox = document.getElementById('quiz-active-box');
+      const finBox = document.getElementById('quiz-finished-box');
+
+      if (!qd || !Array.isArray(qd.questions) || qd.questions.length === 0) {
+        activeBox.classList.remove('hidden');
+        finBox.classList.add('hidden');
+        document.getElementById('quiz-question-text').textContent = 'Venter på at værten starter Runde 2…';
+        document.getElementById('quiz-options-list').innerHTML = '';
+        return;
+      }
+
+      if (qd.status === 'finished') {
+        activeBox.classList.add('hidden');
+        finBox.classList.remove('hidden');
+        document.getElementById('quiz-q-counter').textContent = `${qd.questions.length} / ${qd.questions.length}`;
+        const pts = state.currentPlayer ? Number(state.currentPlayer.quizPoints || 0) : 0;
+        document.getElementById('quiz-finished-score').textContent = state.currentPlayer
+          ? `Du hentede ${pts} point i Runde 2!`
+          : 'Alle spørgsmål er besvaret — se den opdaterede Top 5!';
+        return;
+      }
+
+      activeBox.classList.remove('hidden');
+      finBox.classList.add('hidden');
+
+      const idx = Math.min(qd.currentIndex || 0, qd.questions.length - 1);
+      const q = qd.questions[idx];
+      const revealed = qd.status === 'revealed';
+      const isHostBlocked = qd.isCouple && state.isHost;
+      const p = state.currentPlayer;
+      const rawMyPick = p ? (state.myQuizPicks[idx] || (state.quizPicks[idx] && state.quizPicks[idx][p.id])) : null;
+      const myPick = extractPickAnswer(rawMyPick);
+      const timeUp = qd.status === 'open' && getQuizRemainingSec() <= 0;
+
+      document.getElementById('quiz-q-counter').textContent = `${idx + 1} / ${qd.questions.length}`;
+      document.getElementById('quiz-subject-badge').textContent = qd.isCouple
+        ? `Om ${q.subjectName}`
+        : `Hvad svarede ${q.subjectName}?`;
+      document.getElementById('quiz-question-text').textContent = q.prompt[state.lang] || q.prompt.da;
+      document.getElementById('quiz-host-spectate-note').classList.toggle('hidden', !isHostBlocked && Boolean(p));
+      updateQuizTimerUI();
+
+      const picksObj = state.quizPicks[idx] || {};
+      const pickEntries = Object.values(picksObj);
+      const pickCount = pickEntries.length;
+      const countsByOpt = {};
+      pickEntries.forEach((raw) => {
+        const ans = extractPickAnswer(raw);
+        if (ans) countsByOpt[ans] = (countsByOpt[ans] || 0) + 1;
+      });
+
+      const optsList = document.getElementById('quiz-options-list');
+      optsList.innerHTML = '';
+      (q.options || []).forEach((opt, oi) => {
+        const st = KAHOOT_STYLES[oi % KAHOOT_STYLES.length];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isPicked = myPick === opt;
+        const isCorrect = opt === q.correctAnswer;
+        const cnt = countsByOpt[opt] || 0;
+        const pct = pickCount > 0 ? Math.round((cnt / pickCount) * 100) : 0;
+
+        let extraCls = '';
+        if (revealed) {
+          extraCls = isCorrect ? 'kahoot-correct' : 'kahoot-dim';
+        } else if (isPicked) {
+          extraCls = 'kahoot-picked';
+        } else if (myPick) {
+          extraCls = 'opacity-70';
+        }
+
+        btn.className = `kahoot-btn ${st.cls} ${extraCls} flex min-h-[76px] w-full flex-col justify-center rounded-2xl px-4 py-3 text-left text-sm font-extrabold`;
+        btn.disabled = revealed || timeUp || isHostBlocked || !p;
+        btn.innerHTML = `
+          ${revealed ? `<div style="position:absolute;inset:0 auto 0 0;width:${pct}%;background:rgba(255,255,255,0.22);pointer-events:none;transition:width 0.4s ease;"></div>` : ''}
+          <div class="relative z-10 flex w-full items-center gap-3">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-black/25 text-sm font-black">${st.icon}</span>
+            <span class="flex-1 leading-snug">${escapeHtml(opt)}</span>
+            ${revealed ? `<span class="shrink-0 rounded-lg bg-black/30 px-2 py-0.5 text-xs font-black">${cnt} ${isCorrect ? '✓' : (isPicked ? '✗' : '')}</span>` : (isPicked ? '<span class="shrink-0 text-base">✓</span>' : '')}
+          </div>
+        `;
+        btn.onclick = async () => {
+          if (revealed || isHostBlocked || !p || getQuizRemainingSec() <= 0) return;
+          const dur = Number(qd.questionDurationSec || QUIZ_DURATION_SEC);
+          const speedRatio = Math.max(0, Math.min(1, getQuizRemainingSec() / dur));
+          const pickPayload = { answer: opt, at: Date.now(), speedRatio };
+          state.myQuizPicks[idx] = pickPayload;
+          renderQuizView();
+          try {
+            await set(ref(db, `sidequest/rooms/${state.roomId}/quizPicks/${idx}/${p.id}`), pickPayload);
+          } catch (e) { console.warn('quizPick save:', e); }
+        };
+        optsList.appendChild(btn);
+      });
+
+      document.getElementById('quiz-picks-count').textContent = `${pickCount} har svaret`;
+      document.getElementById('quiz-pick-status').textContent = revealed
+        ? `Rigtigt svar: ${q.correctAnswer}`
+        : (myPick ? 'Dit svar er låst ind ✓' : (timeUp ? '⏰ Tiden er gået!' : (p && !isHostBlocked ? 'Vælg et svar…' : '')));
+
+      const hostControls = document.getElementById('quiz-host-controls');
+      hostControls.classList.toggle('hidden', !state.isHost);
+      hostControls.classList.toggle('flex', state.isHost);
+      const revBtn = document.getElementById('quiz-reveal-btn');
+      const nextBtn = document.getElementById('quiz-next-btn');
+      revBtn.classList.toggle('hidden', revealed);
+      nextBtn.classList.toggle('hidden', !revealed);
+      nextBtn.textContent = idx + 1 >= qd.questions.length ? 'Afslut Runde 2 & vis Top 5 →' : 'Næste spørgsmål →';
+    }
+
     function getSortedLeaderboard() {
       const others = firebasePlayers.length > 0 ? firebasePlayers : (state.demoEnabled ? state.demoPlayers : []);
       const all = [...others]; if (state.currentPlayer) all.push(state.currentPlayer);
       return all.map((p) => {
         const done = p.missions.filter((m) => m.done).length, total = p.missions.length || 1;
-        return { ...p, done, total, remaining: total - done, revealed: (total - done) <= state.revealThreshold };
-      }).sort((a, b) => b.done !== a.done ? b.done - a.done : (a.updatedAt || 0) - (b.updatedAt || 0));
+        const points = getPlayerPoints(p);
+        return { ...p, done, total, points, remaining: total - done, revealed: (total - done) <= state.revealThreshold };
+      }).sort((a, b) => b.points !== a.points ? b.points - a.points : (b.done !== a.done ? b.done - a.done : (a.updatedAt || 0) - (b.updatedAt || 0)));
     }
 
     function renderLeaderboard() {
@@ -1119,7 +1982,7 @@
         const isMe = state.currentPlayer && p.id === state.currentPlayer.id;
         const row = document.createElement('button'); row.type = 'button';
         row.className = `elevated flex w-full items-center gap-3 rounded-2xl p-3 text-left transition ${p.revealed ? 'revealed-glow' : ''}`;
-        row.innerHTML = `<div class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl p-0.5" style="background: var(--accent-soft); border: 1px solid var(--border);">${getZodiacSvg(p.zodiac, 'w-9 h-9')}<span class="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black" style="background: ${rank===1?'#f59e0b':rank===2?'#cbd5e1':rank===3?'#b45309':'var(--bg-base)'}; color: ${rank<=3?'#060d18':'var(--text-primary)'};">${rank}</span></div><div class="min-w-0 flex-1"><div class="mb-1 flex items-center justify-between gap-2"><div class="flex min-w-0 items-center gap-1.5"><span class="truncate text-sm font-extrabold">${escapeHtml((p.revealed||isMe)?p.name:`🔒 ${t.secretPlayer}`)}</span>${isMe?`<span class="rounded px-1.5 py-0.5 text-[9px] font-black uppercase" style="background: var(--accent-soft); color: var(--accent);">${t.youTag}</span>`:''}</div><span class="shrink-0 text-xs font-black" style="color: var(--accent);">${p.done}/${p.total}</span></div><div class="progress-track h-1.5 w-full rounded-full"><div class="progress-fill h-full rounded-full" style="width: ${pct}%;"></div></div></div>`;
+        row.innerHTML = `<div class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl p-0.5" style="background: var(--accent-soft); border: 1px solid var(--border);">${getZodiacSvg(p.zodiac, 'w-9 h-9')}<span class="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black" style="background: ${rank===1?'#f59e0b':rank===2?'#cbd5e1':rank===3?'#b45309':'var(--bg-base)'}; color: ${rank<=3?'#060d18':'var(--text-primary)'};">${rank}</span></div><div class="min-w-0 flex-1"><div class="mb-1 flex items-center justify-between gap-2"><div class="flex min-w-0 items-center gap-1.5"><span class="truncate text-sm font-extrabold">${escapeHtml((p.revealed||isMe)?p.name:`🔒 ${t.secretPlayer}`)}</span>${isMe?`<span class="rounded px-1.5 py-0.5 text-[9px] font-black uppercase" style="background: var(--accent-soft); color: var(--accent);">${t.youTag}</span>`:''}</div><span class="shrink-0 text-xs font-black" style="color: var(--accent);">${p.points} pt <span class="font-semibold opacity-70">(${p.done}/${p.total})</span></span></div><div class="progress-track h-1.5 w-full rounded-full"><div class="progress-fill h-full rounded-full" style="width: ${pct}%;"></div></div></div>`;
         row.onclick = () => openPlayerModal(p, rank);
         list.appendChild(row);
       });
@@ -1130,7 +1993,7 @@
       document.getElementById('modal-avatar').innerHTML = getZodiacSvg(player.zodiac, 'w-10 h-10');
       document.getElementById('modal-rank-badge').textContent = `#${rank}`;
       document.getElementById('modal-player-name').textContent = (player.revealed || isMe) ? player.name : `🔒 ${t.secretPlayer}`;
-      document.getElementById('modal-player-meta').textContent = `${getZodiacById(player.zodiac)[state.lang]} • ${player.done}/${player.total}`;
+      document.getElementById('modal-player-meta').textContent = `${getZodiacById(player.zodiac)[state.lang]} • ${player.points ?? getPlayerPoints(player)} pt • ${player.done}/${player.total}`;
       const doneList = document.getElementById('modal-done-list'), todoList = document.getElementById('modal-todo-list');
       doneList.innerHTML = ''; todoList.innerHTML = '';
       const doneItems = player.missions.filter((m) => m.done);
@@ -1138,7 +2001,23 @@
       if (!doneItems.length) {
         doneList.innerHTML = `<p class="text-xs opacity-70">${escapeHtml(t.modalNoneDone)}</p>`;
       } else {
-        doneItems.forEach((pm) => { const meta = findMission(state.themeId, pm.id); if (meta) { const d = document.createElement('div'); d.className = 'rounded-xl p-3 text-xs'; d.style.background = 'var(--success-soft)'; d.innerHTML = `<p class="font-semibold">✓ ${escapeHtml(meta[state.lang])}</p>`; doneList.appendChild(d); } });
+        doneItems.forEach((pm) => {
+          const meta = findMission(state.themeId, pm.id);
+          if (!meta) return;
+          const d = document.createElement('div');
+          d.className = 'rounded-xl p-3 text-xs';
+          d.style.background = 'var(--success-soft)';
+          let proofHtml = '';
+          if (pm.evidence) {
+            if (meta.ev === 'photo') {
+              proofHtml = `<img src="${pm.evidence}" class="mt-2 max-h-40 w-auto rounded-lg border object-cover" style="border-color: var(--success);" />`;
+            } else {
+              proofHtml = `<p class="mt-1 opacity-85">${escapeHtml(meta.ev === 'witness' ? t.witnessPrefix : t.answerPrefix)}: ${escapeHtml(pm.evidence)}</p>`;
+            }
+          }
+          d.innerHTML = `<div class="flex items-start justify-between gap-2"><p class="font-semibold">✓ ${escapeHtml(meta[state.lang])}</p><span class="shrink-0 font-extrabold" style="color: var(--success);">+${POINTS_PER_MISSION} pt</span></div>${proofHtml}`;
+          doneList.appendChild(d);
+        });
       }
       if (!todoItems.length) {
         todoList.innerHTML = `<p class="text-xs opacity-70">${escapeHtml(t.modalNoneTodo)}</p>`;
@@ -1152,7 +2031,7 @@
       const t = UI[state.lang];
       document.getElementById('admin-heading').textContent = t.adminHeading;
       document.getElementById('admin-subheading').textContent = t.adminSub;
-      document.getElementById('admin-phase-label').textContent = state.phase === 'lobby' ? t.adminPhaseLobby : t.adminPhaseActive;
+      document.getElementById('admin-phase-label').textContent = state.phase === 'lobby' ? t.adminPhaseLobby : (state.phase === 'quiz' ? 'Spil-status: Runde 2 (Quiz)' : t.adminPhaseActive);
       document.getElementById('admin-phase-desc').textContent = t.adminPhaseDesc;
       document.getElementById('admin-start-now-btn').textContent = t.adminStartNow;
       document.getElementById('admin-reset-lobby-btn').textContent = t.adminResetLobby;
@@ -1165,7 +2044,18 @@
       document.getElementById('admin-sim-progress-btn').textContent = t.adminSimBtn;
       document.getElementById('done-admin-btn').textContent = t.doneBtn;
       const hostToggle = document.getElementById('admin-host-play-toggle');
-      if (hostToggle) hostToggle.checked = Boolean(state.hostParticipates);
+      const coupleLocked = isCoupleTheme(state.themeId);
+      if (coupleLocked && state.isHost) state.hostParticipates = false;
+      if (hostToggle) {
+        hostToggle.checked = Boolean(state.hostParticipates);
+        hostToggle.disabled = coupleLocked;
+      }
+      const hostDesc = document.getElementById('admin-host-play-desc');
+      if (hostDesc) {
+        hostDesc.textContent = coupleLocked
+          ? 'Låst fra i Bryllup & Sølvbryllup — værten/parret besvarer i stedet de 7 hemmelige spørgsmål til Runde 2.'
+          : 'Spil med i rummet med dine egne missioner hele aftenen';
+      }
       const demoToggle = document.getElementById('admin-demo-toggle');
       if (demoToggle) demoToggle.checked = Boolean(state.demoEnabled);
       const simBtn = document.getElementById('admin-sim-progress-btn');
@@ -1208,10 +2098,26 @@
         btn.className = 'elevated flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-bold';
         if (th.id === state.themeId) { btn.style.borderColor = 'var(--accent)'; btn.style.background = 'var(--accent-soft)'; }
         btn.innerHTML = `<span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[11px]" style="background:${th.vars['--bg-grad-1']};color:${th.vars['--accent']};border:1px solid ${th.vars['--accent']};">${th.monogram}</span><span class="truncate">${th.label[state.lang]}</span>`;
-        btn.onclick = () => {
-          state.themeId = th.id; state.demoPlayers = createDemoPlayers(th.id, state.missionCount);
-          if (state.currentPlayer) { state.currentPlayer.missions = dealHand(th.id, state.missionCount); state.currentPlayer.swapsLeft = state.swapsEnabled ? state.maxSwaps : 0; syncPlayerToFirebase(state.roomId, state.currentPlayer); }
-          syncRoomConfigToFirebase(state.roomId);
+        btn.onclick = async () => {
+          state.themeId = th.id;
+          state.lastQuizFormKey = '';
+          state.demoPlayers = createDemoPlayers(th.id, state.missionCount);
+          if (isCoupleTheme(th.id) && state.isHost) {
+            state.hostParticipates = false;
+            if (state.phase === 'lobby') {
+              state.lobbyMinutes = 0;
+              state.lobbySecondsLeft = 0;
+            }
+            if (state.currentPlayer && state.roomId) {
+              try { await remove(ref(db, `sidequest/rooms/${state.roomId}/players/${state.currentPlayer.id}`)); } catch (e) {}
+            }
+            state.currentPlayer = null;
+          } else if (state.currentPlayer) {
+            state.currentPlayer.missions = dealHand(th.id, state.missionCount);
+            state.currentPlayer.swapsLeft = state.swapsEnabled ? state.maxSwaps : 0;
+            await syncPlayerToFirebase(state.roomId, state.currentPlayer);
+          }
+          await syncRoomConfigToFirebase(state.roomId, state.lobbyMinutes === 0 ? { lobbyEndsAt: null } : {});
           render(); renderAdmin(); showToast(t.toastTheme(th.label[state.lang]));
         };
         grid.appendChild(btn);
@@ -1251,6 +2157,9 @@
       if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
       if (unsubTheme) { unsubTheme(); unsubTheme = null; }
       if (unsubRoomConfig) { unsubRoomConfig(); unsubRoomConfig = null; }
+      if (unsubQuizAnswers) { unsubQuizAnswers(); unsubQuizAnswers = null; }
+      if (unsubQuiz) { unsubQuiz(); unsubQuiz = null; }
+      if (unsubQuizPicks) { unsubQuizPicks(); unsubQuizPicks = null; }
       firebasePlayers = [];
       state.currentPlayer = null;
       state.roomId = null;
@@ -1260,6 +2169,7 @@
       state.unlockAllChapters = false;
       state.lobbySecondsLeft = state.lobbyMinutes * 60;
       lastUnlockedCount = -1;
+      state.quizAnswers = {}; state.quizData = null; state.quizPicks = {}; state.myQuizPicks = {}; state.scoredQuizIdxs = {}; state.quizDraft = {}; state.lastQuizFormKey = '';
       state.activeTab = 'missions';
       document.getElementById('room-code-input').value = '';
       updateRoomShareUI(null);
@@ -1322,10 +2232,17 @@
         state.isHost = true;
       }
       state.roomId = rCode;
-      state.currentPlayer = { id: localStorage.getItem('sq_pid') || ('p_' + Math.random().toString(36).slice(2, 8)), name, zodiac: state.selectedZodiacId, swapsLeft: state.swapsEnabled ? state.maxSwaps : 0, missions: dealHand(state.themeId, state.missionCount), updatedAt: Date.now() };
-      localStorage.setItem('sq_pid', state.currentPlayer.id);
-      subscribeRoom(rCode);
-      await syncPlayerToFirebase(rCode, state.currentPlayer);
+      if (state.isHost && isCoupleTheme(state.themeId)) {
+        state.hostParticipates = false;
+        state.currentPlayer = null;
+        subscribeRoom(rCode);
+        await syncRoomConfigToFirebase(rCode);
+      } else {
+        state.currentPlayer = { id: localStorage.getItem('sq_pid') || ('p_' + Math.random().toString(36).slice(2, 8)), name, zodiac: state.selectedZodiacId, swapsLeft: state.swapsEnabled ? state.maxSwaps : 0, quizPoints: 0, votePoints: 0, missions: dealHand(state.themeId, state.missionCount), updatedAt: Date.now() };
+        localStorage.setItem('sq_pid', state.currentPlayer.id);
+        subscribeRoom(rCode);
+        await syncPlayerToFirebase(rCode, state.currentPlayer);
+      }
       state.activeTab = 'missions';
       render();
     };
@@ -1337,13 +2254,14 @@
     document.getElementById('close-admin-modal').onclick = closeAdmin;
     document.getElementById('done-admin-btn').onclick = closeAdmin;
     document.getElementById('admin-start-now-btn').onclick = async () => { state.phase = 'active'; state.lobbySecondsLeft = 0; state.gameStartedAt = Date.now(); lastUnlockedCount = state.currentPlayer ? getUnlockedMissionCount(state.currentPlayer.missions.length) : 0; await syncRoomConfigToFirebase(state.roomId, { lobbyEndsAt: null, gameStartedAt: state.gameStartedAt }); render(); renderAdmin(); launchConfetti(80); showToast(UI[state.lang].toastStarted); };
-    document.getElementById('admin-reset-lobby-btn').onclick = async () => { state.phase = 'lobby'; state.unlockAllChapters = false; state.gameStartedAt = null; lastUnlockedCount = -1; state.lobbySecondsLeft = state.lobbyMinutes * 60; await syncRoomConfigToFirebase(state.roomId, { lobbyEndsAt: Date.now() + state.lobbySecondsLeft * 1000, gameStartedAt: null, unlockAllChapters: false }); render(); renderAdmin(); };
+    document.getElementById('admin-reset-lobby-btn').onclick = async () => { state.phase = 'lobby'; state.unlockAllChapters = false; state.gameStartedAt = null; lastUnlockedCount = -1; state.quizData = null; state.myQuizPicks = {}; state.scoredQuizIdxs = {}; state.lobbySecondsLeft = state.lobbyMinutes * 60; if (state.roomId) { await set(ref(db, `sidequest/rooms/${state.roomId}/quiz`), null); await set(ref(db, `sidequest/rooms/${state.roomId}/quizPicks`), null); } await syncRoomConfigToFirebase(state.roomId, { lobbyEndsAt: state.lobbyMinutes === 0 ? null : Date.now() + state.lobbySecondsLeft * 1000, gameStartedAt: null, unlockAllChapters: false }); render(); renderAdmin(); };
     document.querySelectorAll('.count-btn').forEach((b) => b.onclick = async () => { state.missionCount = Number(b.dataset.count); state.demoPlayers = createDemoPlayers(state.themeId, state.missionCount); if (state.currentPlayer) { state.currentPlayer.missions = dealHand(state.themeId, state.missionCount); state.currentPlayer.swapsLeft = state.swapsEnabled ? state.maxSwaps : 0; await syncPlayerToFirebase(state.roomId, state.currentPlayer); } await syncRoomConfigToFirebase(state.roomId); render(); renderAdmin(); });
     document.querySelectorAll('.mins-btn').forEach((b) => b.onclick = async () => {
       state.lobbyMinutes = Number(b.dataset.mins);
       state.lobbySecondsLeft = state.lobbyMinutes * 60;
       state.phase = 'lobby';
-      await syncRoomConfigToFirebase(state.roomId, { lobbyEndsAt: Date.now() + state.lobbySecondsLeft * 1000 });
+      const endsAt = state.lobbyMinutes === 0 ? null : Date.now() + state.lobbySecondsLeft * 1000;
+      await syncRoomConfigToFirebase(state.roomId, { lobbyEndsAt: endsAt });
       render(); renderAdmin();
     });
     document.querySelectorAll('.swaps-btn').forEach((b) => b.onclick = async () => {
@@ -1380,7 +2298,16 @@
     };
     document.getElementById('admin-reveal-range').oninput = (e) => { state.revealThreshold = Number(e.target.value); document.getElementById('admin-reveal-val').textContent = state.revealThreshold; syncRoomConfigToFirebase(state.roomId); render(); };
     document.getElementById('admin-host-play-toggle').onchange = async (e) => {
+      if (isCoupleTheme(state.themeId) && e.target.checked) {
+        e.target.checked = false;
+        showToast('Værten kan ikke deltage i Bryllup & Sølvbryllup');
+        return;
+      }
       state.hostParticipates = e.target.checked;
+      if (!state.hostParticipates && state.currentPlayer && state.roomId) {
+        try { await remove(ref(db, `sidequest/rooms/${state.roomId}/players/${state.currentPlayer.id}`)); } catch (err) {}
+        state.currentPlayer = null;
+      }
       if (state.hostParticipates && !state.currentPlayer) {
         const rCode = state.roomId || (document.getElementById('room-code-input').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')) || await reserveUniqueRoomCode();
         state.roomId = rCode;
@@ -1393,6 +2320,8 @@
           name: savedName,
           zodiac: state.selectedZodiacId,
           swapsLeft: state.swapsEnabled ? state.maxSwaps : 0,
+          quizPoints: 0,
+          votePoints: 0,
           missions: dealHand(state.themeId, state.missionCount),
           updatedAt: Date.now()
         };
@@ -1419,6 +2348,28 @@
       render();
       showToast(UI[state.lang].toastSim);
     };
+
+    document.getElementById('save-lobby-quiz-btn').onclick = saveLobbyQuizAnswers;
+    document.getElementById('admin-start-quiz-btn').onclick = async () => { closeAdmin(); await startQuizRound(); };
+    document.getElementById('host-open-admin-inline').onclick = () => { state.isHost = true; renderAdmin(); document.getElementById('admin-modal').classList.remove('hidden'); document.getElementById('admin-modal').classList.add('flex'); };
+    document.getElementById('quiz-reveal-btn').onclick = async () => {
+      if (!state.roomId || !state.quizData) return;
+      if (state.demoEnabled && firebasePlayers.length === 0) {
+        state.demoPlayers.forEach((dp) => { if (Math.random() < 0.5) { dp.quizPoints = Number(dp.quizPoints || 0) + POINTS_PER_QUIZ; } });
+      }
+      await update(ref(db, `sidequest/rooms/${state.roomId}/quiz`), { status: 'revealed' });
+    };
+    document.getElementById('quiz-next-btn').onclick = async () => {
+      if (!state.roomId || !state.quizData) return;
+      const nextIdx = (state.quizData.currentIndex || 0) + 1;
+      if (nextIdx >= state.quizData.questions.length) {
+        await update(ref(db, `sidequest/rooms/${state.roomId}/quiz`), { status: 'finished' });
+        launchConfetti(90);
+      } else {
+        await update(ref(db, `sidequest/rooms/${state.roomId}/quiz`), { currentIndex: nextIdx, status: 'open', questionStartedAt: Date.now(), questionDurationSec: QUIZ_DURATION_SEC });
+      }
+    };
+    document.getElementById('quiz-go-lb-btn').onclick = () => { state.activeTab = 'leaderboard'; render(); };
 
     render();
   </script>
