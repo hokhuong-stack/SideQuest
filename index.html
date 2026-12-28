@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SideQuest (v06) — Social Party Game</title>
+  <title>SideQuest (v07) — Social Party Game</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -206,7 +206,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1">
             <h1 class="text-[13px] font-extrabold tracking-tight whitespace-nowrap sm:text-base">SideQuest</h1>
-            <span id="app-version" class="brand-ver">v06</span>
+            <span id="app-version" class="brand-ver">v07</span>
             <span id="phase-badge" class="hidden shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:inline-block" style="background: var(--accent-soft); color: var(--accent);">LOBBY</span>
           </div>
           <p id="header-theme-name" class="truncate text-[10px] font-medium sm:text-[11px]" style="color: var(--text-muted);">Sølvbryllup</p>
@@ -490,7 +490,7 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getDatabase, ref, get, set, update, onValue } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
 
-    const APP_VERSION = 'v06';
+    const APP_VERSION = 'v07';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     const firebaseConfig = {
@@ -648,7 +648,8 @@
         await update(ref(db, `sidequest/rooms/${roomId}`), { createdAt: Date.now(), theme: state.themeId });
         await set(ref(db, `sidequest/rooms/${roomId}/players/${player.id}`), {
           id: player.id, name: player.name, zodiac: player.zodiac, updatedAt: player.updatedAt || Date.now(),
-          done: player.missions.filter((m) => m.done).length, total: player.missions.length
+          done: player.missions.filter((m) => m.done).length, total: player.missions.length,
+          swapsLeft: player.swapsLeft ?? MAX_SWAPS
         });
       } catch (e) { console.warn('Firebase sync:', e); }
     }
@@ -767,10 +768,18 @@
         document.getElementById('lobby-player-count').textContent = t.playersReady(allPlayers.length);
         const grid = document.getElementById('lobby-avatar-grid'); grid.innerHTML = '';
         allPlayers.forEach((pl) => {
+          const doneCnt = pl.missions.filter((m) => m.done).length;
+          const totalCnt = pl.missions.length || state.missionCount;
+          const remCnt = totalCnt - doneCnt;
+          const isRev = remCnt <= state.revealThreshold;
           const chip = document.createElement('div');
-          chip.className = 'avatar-pop logo-ring flex h-12 w-12 items-center justify-center rounded-2xl p-1';
+          chip.className = `avatar-pop logo-ring relative flex h-12 w-12 items-center justify-center rounded-2xl p-1 ${isRev ? 'revealed-glow' : ''}`;
           if (pl.id === p.id) chip.style.transform = 'scale(1.06)';
-          chip.innerHTML = getZodiacSvg(pl.zodiac, 'w-10 h-10');
+          chip.title = isRev ? `${pl.name} (${remCnt})` : getZodiacById(pl.zodiac)[state.lang];
+          chip.innerHTML = `
+            ${getZodiacSvg(pl.zodiac, 'w-10 h-10')}
+            ${isRev ? `<span class="absolute -bottom-1 -right-1 rounded-full px-1 text-[9px] font-black" style="background: var(--accent); color: var(--accent-text);">≤${remCnt}</span>` : ''}
+          `;
           grid.appendChild(chip);
         });
       }
@@ -809,7 +818,7 @@
           evHtml = meta.ev === 'photo' ? `<img src="${pm.evidence}" class="mt-3 h-24 w-auto rounded-xl border object-cover" style="border-color: var(--success);" />` : `<p class="mt-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold" style="background: var(--success-soft); color: var(--success);">${meta.ev === 'witness' ? t.witnessPrefix : t.answerPrefix}: ${escapeHtml(pm.evidence)}</p>`;
         }
 
-        inner.innerHTML = `<div class="flex items-start justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><span class="rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider" style="${needsEv ? 'background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);' : 'background: var(--badge-bg); color: var(--text-secondary);'}">${t.evLabels[meta.ev]}</span><span class="text-[11px] font-bold" style="color: var(--text-muted);">#${idx + 1}</span></div>${state.phase === 'lobby' ? `<button type="button" data-swap-idx="${idx}" ${p.swapsLeft > 0 ? '' : 'disabled'} class="elevated rounded-xl px-3 py-1 text-xs font-bold disabled:opacity-35">🔄 ${t.btnSwap}</button>` : ''}</div><p class="mt-2 text-sm font-semibold leading-snug sm:text-[15px] ${pm.done ? 'line-through opacity-75' : ''}">${escapeHtml(meta[state.lang])}</p>${evHtml}<div class="mt-3.5">${state.phase === 'lobby' ? `<div class="elevated rounded-xl py-2 text-center text-xs font-bold" style="color: var(--text-muted);">🔒 ${t.lockedUntilStart}</div>` : `<button type="button" data-toggle-idx="${idx}" ${(!pm.done && !canComplete) ? 'disabled' : ''} class="w-full rounded-xl py-2.5 text-sm font-extrabold transition ${pm.done ? '' : 'accent-btn'}" style="${pm.done ? 'background: var(--success-soft); color: var(--success); border: 1px solid rgba(34,197,94,0.45);' : ''}">${pm.done ? t.btnCompleted : (needsEv && !hasEv ? t.evidenceRequired : t.btnComplete)}</button>`}</div>`;
+        inner.innerHTML = `<div class="flex items-start justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><span class="rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider" style="${needsEv ? 'background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);' : 'background: var(--badge-bg); color: var(--text-secondary);'}">${t.evLabels[meta.ev]}</span><span class="text-[11px] font-bold" style="color: var(--text-muted);">#${idx + 1}</span>${pm.swapped ? `<span class="rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase" style="background: var(--badge-bg); color: var(--text-secondary);">🔄</span>` : ''}</div>${state.phase === 'lobby' ? `<button type="button" data-swap-idx="${idx}" ${p.swapsLeft > 0 ? '' : 'disabled'} class="elevated rounded-xl px-3 py-1 text-xs font-bold disabled:opacity-35">🔄 ${t.btnSwap}</button>` : ''}</div><p class="mt-2 text-sm font-semibold leading-snug sm:text-[15px] ${pm.done ? 'line-through opacity-75' : ''}">${escapeHtml(meta[state.lang])}</p>${evHtml}<div class="mt-3.5">${state.phase === 'lobby' ? `<div class="elevated rounded-xl py-2 text-center text-xs font-bold" style="color: var(--text-muted);">🔒 ${t.lockedUntilStart}</div>` : `<button type="button" data-toggle-idx="${idx}" ${(!pm.done && !canComplete) ? 'disabled' : ''} class="w-full rounded-xl py-2.5 text-sm font-extrabold transition ${pm.done ? '' : 'accent-btn'}" style="${pm.done ? 'background: var(--success-soft); color: var(--success); border: 1px solid rgba(34,197,94,0.45);' : ''}">${pm.done ? t.btnCompleted : (needsEv && !hasEv ? t.evidenceRequired : t.btnComplete)}</button>`}</div>`;
         wrap.appendChild(inner); list.appendChild(wrap);
       });
 
@@ -838,12 +847,22 @@
       const p = state.currentPlayer; if (!p || state.phase !== 'lobby') return;
       if (p.swapsLeft <= 0) { showToast(UI[state.lang].toastNoMoreSwaps); return; }
       const cur = findMission(state.themeId, p.missions[idx].id); if (!cur) return;
-      const used = new Set(p.missions.map((m) => m.id));
+      const used = new Set([...p.missions.map((m) => m.id), ...(p.swappedFrom || [])]);
       const alts = THEMES[state.themeId].missions.filter((m) => m.ev === cur.ev && !used.has(m.id));
-      if (!alts.length) { showToast(UI[state.lang].toastNoAlt); return; }
-      const rep = alts[Math.floor(Math.random() * alts.length)];
+      const fallbackAlts = THEMES[state.themeId].missions.filter((m) => m.ev === cur.ev && m.id !== cur.id);
+      const pool = alts.length ? alts : fallbackAlts;
+      if (!pool.length) { showToast(UI[state.lang].toastNoAlt); return; }
+      const rep = pool[Math.floor(Math.random() * pool.length)];
       document.getElementById(`mission-card-${idx}`)?.classList.add('flipping');
-      setTimeout(() => { p.missions[idx] = { id: rep.id, done: false, doneAt: null, evidence: null }; p.swapsLeft--; renderLobbyAndMissions(); showToast(UI[state.lang].toastSwapped); }, 240);
+      setTimeout(async () => {
+        p.swappedFrom = [...(p.swappedFrom || []), cur.id];
+        p.missions[idx] = { id: rep.id, done: false, doneAt: null, evidence: null, swapped: true };
+        p.swapsLeft--;
+        p.updatedAt = Date.now();
+        await syncPlayerToFirebase(state.roomId, p);
+        renderLobbyAndMissions();
+        showToast(`${UI[state.lang].toastSwapped} (${UI[state.lang].evLabels[rep.ev]})`);
+      }, 240);
     }
 
     function getSortedLeaderboard() {
