@@ -57,6 +57,12 @@
       transition: background 0.5s ease;
     }
 
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
     .silver-ornament {
       position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
       transition: opacity 0.45s ease;
@@ -456,7 +462,7 @@
           </label>
         </div>
         <div>
-          <label id="admin-theme-label" class="mb-2 block text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Vælg tema (6 kategorier · 25 missioner hver)</label>
+          <label id="admin-theme-label" class="mb-2 block text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Vælg tema (7 kategorier · 25 missioner hver)</label>
           <div id="admin-theme-grid" class="grid grid-cols-2 gap-2 sm:grid-cols-3"></div>
         </div>
         <div>
@@ -599,7 +605,7 @@
     const getZodiacSvg = (id, sizeClass = 'w-10 h-10') => (ZODIAC_SVGS[id] || ZODIAC_SVGS.monkey).replace(/class="[^"]*"/, `class="${sizeClass}"`);
 
     const UI = {
-      da: { checkinTitle: 'Velkommen til SideQuest', checkinDesc: 'Indtast dit navn og fødselsår for at få dit stjernetegn-avatar og dine hemmelige missioner.', labelName: 'DIT NAVN', namePlaceholder: 'F.eks. Far...', labelYear: 'FØDSELSÅR', janFebNote: 'Født i jan/feb? Tjek evt. året før.', labelPickAvatar: 'VÆLG DIT STJERNETEGN', startBtn: 'Gå ind i lobbyen →', missionsCount: (n) => `${n} missioner`, minEvidence: '25 missioner · 4 bevistyper', phaseLobby: 'LOBBY', phaseActive: 'LIVE', lobbyHeading: 'Lobbyen er åben', lobbySub: 'Ingen navne vises endnu! Byt op til 3 missioner inden nedtællingen rammer 00:00.', lobbyTimerSub: 'Start om', playersReady: (n) => `${n} klar`, yourMissions: 'Dine missioner', swapsLeft: (n) => `🔄 ${n} byt tilbage`, swapsLocked: '🔒 Missioner låst', btnSwap: 'Byt', btnComplete: 'Fuldført', btnCompleted: 'Klaret ✓', lockedUntilStart: 'Åbner når spillet starter', evidenceRequired: 'Tilføj bevis for at fuldføre', uploadPhoto: '📷 Tag / upload foto', changePhoto: '📷 Skift foto', witnessPlaceholder: 'Navn på vidne...', textPlaceholder: 'Skriv dit korte svar...', secretStatus: (r) => `🔒 Skjult navn indtil ≤ ${r} missioner tilbage`, revealedStatus: '✨ Dit navn er nu afsløret på scorelisten!', switchBtn: 'Skift', allDone: 'Stærkt gået! Alle missioner fuldført 🎉', navMissions: 'Missioner', navLb: 'Top 5', lbHeading: 'Top 5 Scoreliste', lbSub: (r) => `Navne afsløres når ≤ ${r} missioner mangler`, playersCount: (n) => `${n} spillere`, showAll: 'Vis alle', showTop5: 'Vis kun Top 5', secretPlayer: 'Hemmelig spiller', youTag: 'Dig', revealedTag: 'AFSLØRET', updatedAgo: (m) => m <= 0 ? 'Lige nu' : `${m} min siden`, modalDone: 'Fuldførte missioner & beviser', modalTodo: 'Manglende missioner', modalNoneDone: 'Ingen fuldførte endnu', modalNoneTodo: 'Ingen manglende — alle klaret! 🎉', witnessPrefix: 'Vidne', answerPrefix: 'Svar', adminHeading: 'Værts-kontrolpanel', adminSub: 'Styr tema, lobby-tid, missioner og afsløring', adminPhaseLobby: 'Spil-status: Lobby (venter)', adminPhaseActive: 'Spil-status: Spillet er i gang!', adminPhaseDesc: 'Start spillet med det samme eller nulstil nedtællingen', adminStartNow: 'Start nu!', adminResetLobby: 'Nulstil lobby', adminThemeLabel: 'Vælg tema (6 kategorier · 25 missioner hver)', adminCountLabel: 'Antal missioner pr. spiller', adminTimerLabel: 'Lobby-nedtælling (minutter)', adminRevealLabel: 'Afslør navn når missioner tilbage ≤', adminSimBtn: '+ Simuler demo-fremgang', doneBtn: 'Færdig', evLabels: { photo: '📷 Foto', witness: '👥 Vidne', text: '✍️ Svar', none: 'Hurtig' }, toastSwapped: 'Mission byttet! (samme bevis-type)', toastNoMoreSwaps: 'Du har brugt alle 3 byt', toastNoAlt: 'Ingen flere alternativer af denne type', toastStarted: 'SideQuest er startet! Held og lykke 🎉', toastTheme: (n) => `Tema: ${n}`, toastSim: 'Demo-spillere opdateret!' },
+      da: { checkinTitle: 'Velkommen til SideQuest', checkinDesc: 'Indtast dit navn og fødselsår for at få dit stjernetegn-avatar og dine hemmelige missioner.', labelName: 'DIT NAVN', namePlaceholder: 'F.eks. Far...', labelYear: 'FØDSELSÅR', janFebNote: 'Født i jan/feb? Tjek evt. året før.', labelPickAvatar: 'VÆLG DIT STJERNETEGN', startBtn: 'Gå ind i lobbyen →', missionsCount: (n) => `${n} missioner`, minEvidence: '25 missioner · 4 bevistyper', phaseLobby: 'LOBBY', phaseActive: 'LIVE', lobbyHeading: 'Lobbyen er åben', lobbySub: 'Ingen navne vises endnu! Byt op til 3 missioner inden nedtællingen rammer 00:00.', lobbyTimerSub: 'Start om', playersReady: (n) => `${n} klar`, yourMissions: 'Dine missioner', swapsLeft: (n) => `🔄 ${n} byt tilbage`, swapsLocked: '🔒 Missioner låst', btnSwap: 'Byt', btnComplete: 'Fuldført', btnCompleted: 'Klaret ✓', lockedUntilStart: 'Åbner når spillet starter', evidenceRequired: 'Tilføj bevis for at fuldføre', uploadPhoto: '📷 Tag / upload foto', changePhoto: '📷 Skift foto', witnessPlaceholder: 'Navn på vidne...', textPlaceholder: 'Skriv dit korte svar...', secretStatus: (r) => `🔒 Skjult navn indtil ≤ ${r} missioner tilbage`, revealedStatus: '✨ Dit navn er nu afsløret på scorelisten!', switchBtn: 'Skift', allDone: 'Stærkt gået! Alle missioner fuldført 🎉', navMissions: 'Missioner', navLb: 'Top 5', lbHeading: 'Top 5 Scoreliste', lbSub: (r) => `Navne afsløres når ≤ ${r} missioner mangler`, playersCount: (n) => `${n} spillere`, showAll: 'Vis alle', showTop5: 'Vis kun Top 5', secretPlayer: 'Hemmelig spiller', youTag: 'Dig', revealedTag: 'AFSLØRET', updatedAgo: (m) => m <= 0 ? 'Lige nu' : `${m} min siden`, modalDone: 'Fuldførte missioner & beviser', modalTodo: 'Manglende missioner', modalNoneDone: 'Ingen fuldførte endnu', modalNoneTodo: 'Ingen manglende — alle klaret! 🎉', witnessPrefix: 'Vidne', answerPrefix: 'Svar', adminHeading: 'Værts-kontrolpanel', adminSub: 'Styr tema, lobby-tid, missioner og afsløring', adminPhaseLobby: 'Spil-status: Lobby (venter)', adminPhaseActive: 'Spil-status: Spillet er i gang!', adminPhaseDesc: 'Start spillet med det samme eller nulstil nedtællingen', adminStartNow: 'Start nu!', adminResetLobby: 'Nulstil lobby', adminThemeLabel: 'Vælg tema (7 kategorier · 25 missioner hver)', adminCountLabel: 'Antal missioner pr. spiller', adminTimerLabel: 'Lobby-nedtælling (minutter)', adminRevealLabel: 'Afslør navn når missioner tilbage ≤', adminSimBtn: '+ Simuler demo-fremgang', doneBtn: 'Færdig', evLabels: { photo: '📷 Foto', witness: '👥 Vidne', text: '✍️ Svar', none: 'Hurtig' }, toastSwapped: 'Mission byttet! (samme bevis-type)', toastNoMoreSwaps: 'Du har brugt alle 3 byt', toastNoAlt: 'Ingen flere alternativer af denne type', toastStarted: 'SideQuest er startet! Held og lykke 🎉', toastTheme: (n) => `Tema: ${n}`, toastSim: 'Demo-spillere opdateret!' },
       vi: { checkinTitle: 'Chào mừng đến SideQuest', checkinDesc: 'Nhập tên và năm sinh để nhận avatar con giáp và các nhiệm vụ bí mật của bạn.', labelName: 'TÊN CỦA BẠN', namePlaceholder: 'VD: Minh...', labelYear: 'NĂM SINH', janFebNote: 'Sinh tháng 1/2? Hãy kiểm tra năm trước đó (Âm lịch).', labelPickAvatar: 'CHỌN CON GIÁP CỦA BẠN', startBtn: 'Vào phòng chờ →', missionsCount: (n) => `${n} nhiệm vụ`, minEvidence: '25 nhiệm vụ · 4 loại', phaseLobby: 'CHỜ', phaseActive: 'LIVE', lobbyHeading: 'Phòng chờ đang mở', lobbySub: 'Tên chưa hiển thị! Bạn có thể đổi tối đa 3 nhiệm vụ trước khi đồng hồ về 00:00.', lobbyTimerSub: 'Bắt đầu sau', playersReady: (n) => `${n} sẵn sàng`, yourMissions: 'Nhiệm vụ của bạn', swapsLeft: (n) => `🔄 Còn ${n} lượt đổi`, swapsLocked: '🔒 Nhiệm vụ đã khóa', btnSwap: 'Đổi', btnComplete: 'Hoàn thành', btnCompleted: 'Xong ✓', lockedUntilStart: 'Mở khóa khi bắt đầu chơi', evidenceRequired: 'Thêm bằng chứng để hoàn thành', uploadPhoto: '📷 Chụp / tải ảnh', changePhoto: '📷 Đổi ảnh', witnessPlaceholder: 'Tên người làm chứng...', textPlaceholder: 'Nhập câu trả lời ngắn...', secretStatus: (r) => `🔒 Tên đang ẩn đến khi còn ≤ ${r} nhiệm vụ`, revealedStatus: '✨ Tên của bạn đã được tiết lộ trên bảng xếp hạng!', switchBtn: 'Đổi người', allDone: 'Tuyệt vời! Bạn đã hoàn thành tất cả 🎉', navMissions: 'Nhiệm vụ', navLb: 'Top 5', lbHeading: 'Bảng xếp hạng Top 5', lbSub: (r) => `Tên được tiết lộ khi còn ≤ ${r} nhiệm vụ`, playersCount: (n) => `${n} người chơi`, showAll: 'Xem tất cả', showTop5: 'Chỉ xem Top 5', secretPlayer: 'Người chơi bí mật', youTag: 'Bạn', revealedTag: 'ĐÃ LỘ TÊN', updatedAgo: (m) => m <= 0 ? 'Vừa xong' : `${m} phút trước`, modalDone: 'Nhiệm vụ & bằng chứng đã nộp', modalTodo: 'Nhiệm vụ còn thiếu', modalNoneDone: 'Chưa hoàn thành nhiệm vụ nào', modalNoneTodo: 'Không còn thiếu — đã xong hết! 🎉', witnessPrefix: 'Người làm chứng', answerPrefix: 'Trả lời', adminHeading: 'Bảng điều khiển chủ tiệc', adminSub: 'Chỉnh chủ đề, thời gian chờ, nhiệm vụ & luật lộ tên', adminPhaseLobby: 'Trạng thái: Đang ở phòng chờ', adminPhaseActive: 'Trạng thái: Trò chơi đang diễn ra!', adminPhaseDesc: 'Bắt đầu ngay hoặc đặt lại đồng hồ phòng chờ', adminStartNow: 'Bắt đầu ngay!', adminResetLobby: 'Đặt lại chờ', adminThemeLabel: 'Chọn chủ đề (25 nhiệm vụ/bữa tiệc)', adminCountLabel: 'Số nhiệm vụ mỗi người', adminTimerLabel: 'Thời gian phòng chờ (phút)', adminRevealLabel: 'Lộ tên khi còn lại ≤ nhiệm vụ', adminSimBtn: '+ Mô phỏng tiến độ', doneBtn: 'Xong', evLabels: { photo: '📷 Ảnh', witness: '👥 Làm chứng', text: '✍️ Trả lời', none: 'Nhanh' }, toastSwapped: 'Đã đổi nhiệm vụ (cùng loại bằng chứng)!', toastNoMoreSwaps: 'Bạn đã dùng hết 3 lượt đổi', toastNoAlt: 'Không còn nhiệm vụ thay thế cùng loại', toastStarted: 'SideQuest bắt đầu! Chúc vui vẻ 🎉', toastTheme: (n) => `Chủ đề: ${n}`, toastSim: 'Đã cập nhật người chơi mẫu!' },
       en: { checkinTitle: 'Welcome to SideQuest', checkinDesc: 'Enter your name and birth year to get your zodiac avatar and secret missions.', labelName: 'YOUR NAME', namePlaceholder: 'e.g. Alex...', labelYear: 'BIRTH YEAR', janFebNote: 'Born in Jan/Feb? You may want to check the previous year.', labelPickAvatar: 'CHOOSE YOUR ZODIAC AVATAR', startBtn: 'Enter Lobby →', missionsCount: (n) => `${n} missions`, minEvidence: '25 missions · 4 proof types', phaseLobby: 'LOBBY', phaseActive: 'LIVE', lobbyHeading: 'Lobby is open', lobbySub: 'No names shown yet! Swap up to 3 missions before the countdown hits 00:00.', lobbyTimerSub: 'Starts in', playersReady: (n) => `${n} ready`, yourMissions: 'Your missions', swapsLeft: (n) => `🔄 ${n} swaps left`, swapsLocked: '🔒 Missions locked', btnSwap: 'Swap', btnComplete: 'Completed', btnCompleted: 'Done ✓', lockedUntilStart: 'Unlocks when game starts', evidenceRequired: 'Attach proof to complete', uploadPhoto: '📷 Take / upload photo', changePhoto: '📷 Change photo', witnessPlaceholder: 'Witness name...', textPlaceholder: 'Type your short answer...', secretStatus: (r) => `🔒 Your name is hidden until ≤ ${r} left`, revealedStatus: '✨ Your name is now revealed on the leaderboard!', switchBtn: 'Switch', allDone: 'Awesome! All missions completed 🎉', navMissions: 'Missions', navLb: 'Top 5', lbHeading: 'Top 5 Leaderboard', lbSub: (r) => `Names reveal when ≤ ${r} missions remain`, playersCount: (n) => `${n} players`, showAll: 'Show all', showTop5: 'Show Top 5 only', secretPlayer: 'Secret player', youTag: 'You', revealedTag: 'REVEALED', updatedAgo: (m) => m <= 0 ? 'Just now' : `${m}m ago`, modalDone: 'Completed missions & proof', modalTodo: 'Remaining missions', modalNoneDone: 'None completed yet', modalNoneTodo: 'None remaining — all done! 🎉', witnessPrefix: 'Witness', answerPrefix: 'Answer', adminHeading: 'Host Control Panel', adminSub: 'Control theme, lobby timer, missions & reveal rule', adminPhaseLobby: 'Status: Lobby (waiting)', adminPhaseActive: 'Status: Game is live!', adminPhaseDesc: 'Start right away or reset the lobby timer', adminStartNow: 'Start now!', adminResetLobby: 'Reset lobby', adminThemeLabel: 'Choose theme (25 missions each)', adminCountLabel: 'Missions per player', adminTimerLabel: 'Lobby countdown (minutes)', adminRevealLabel: 'Reveal name when remaining ≤', adminSimBtn: '+ Simulate demo progress', doneBtn: 'Done', evLabels: { photo: '📷 Photo', witness: '👥 Witness', text: '✍️ Answer', none: 'Quick' }, toastSwapped: 'Mission swapped (same proof type)!', toastNoMoreSwaps: 'You used all 3 swaps', toastNoAlt: 'No more alternatives of this proof type', toastStarted: 'SideQuest is live! Have fun 🎉', toastTheme: (n) => `Theme: ${n}`, toastSim: 'Demo players updated!' }
     };
@@ -619,7 +625,7 @@
     const findMission = (themeId, id) => (THEMES[themeId] || THEMES.party).missions.find((m) => m.id === id) || null;
     const generateRoomCode = () => { const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += ch[Math.floor(Math.random() * ch.length)]; return s; };
 
-    function dealHand(themeId, count) {
+    function dealHand(themeId, count, allowPhotos = (typeof state !== 'undefined' ? Boolean(state.allowPhotosFromStart) : false)) {
       const pool = (THEMES[themeId] || THEMES.party).missions;
       const nones = shuffle(pool.filter((m) => m.ev === 'none'));
       const texts = shuffle(pool.filter((m) => m.ev === 'text'));
@@ -648,7 +654,7 @@
       };
 
       let act1, act2, act3;
-      if (state.allowPhotosFromStart) {
+      if (allowPhotos) {
         act1 = pick([photos, nones, texts, witnesses], act1Count);
         act2 = pick([witnesses, texts, photos, nones], act2Count);
         act3 = pick([photos, witnesses, texts, nones], act3Count);
@@ -697,8 +703,9 @@
       phase: 'lobby', gameDurationMinutes: 90, gameStartedAt: null, unlockAllChapters: false, allowPhotosFromStart: false, revealThreshold: 3, maxSwaps: MAX_SWAPS, swapsEnabled: true,
       activeTab: 'missions', showAllLb: false, demoEnabled: false,
       selectedZodiacId: 'monkey', currentPlayer: null, roomId: null, isHost: false, hostParticipates: true,
-      demoPlayers: createDemoPlayers('party', 5)
+      demoPlayers: []
     };
+    state.demoPlayers = createDemoPlayers(state.themeId, state.missionCount);
 
     let unsubPlayers = null;
     let unsubTheme = null;
@@ -806,14 +813,43 @@
     }
 
     let lobbyInterval = null;
+    let lastUnlockedCount = -1;
     function startTimerLoop() {
       clearInterval(lobbyInterval);
       lobbyInterval = setInterval(() => {
-        if (state.phase !== 'lobby') return;
-        if (state.lobbySecondsLeft > 0) { state.lobbySecondsLeft--; updateTimerUI(); }
-        else { state.phase = 'active'; if (!state.gameStartedAt) state.gameStartedAt = Date.now(); showToast(UI[state.lang].toastStarted); launchConfetti(); render(); }
-        if (state.phase === 'active' && state.gameStartedAt && state.lobbySecondsLeft % 15 === 0) {
-          render();
+        if (state.phase === 'lobby') {
+          if (state.lobbySecondsLeft > 0) {
+            state.lobbySecondsLeft--;
+            updateTimerUI();
+          } else {
+            state.phase = 'active';
+            if (!state.gameStartedAt) state.gameStartedAt = Date.now();
+            lastUnlockedCount = state.currentPlayer ? getUnlockedMissionCount(state.currentPlayer.missions.length) : 0;
+            if (state.isHost && state.roomId) {
+              syncRoomConfigToFirebase(state.roomId, { lobbyEndsAt: null, gameStartedAt: state.gameStartedAt });
+            }
+            showToast(UI[state.lang].toastStarted);
+            launchConfetti();
+            render();
+          }
+          return;
+        }
+        if (state.phase === 'active' && state.currentPlayer && state.activeTab === 'missions') {
+          const total = state.currentPlayer.missions.length;
+          const chInfo = getChapterInfo(total);
+          const clockEl = document.getElementById('chapter-clock');
+          const hintEl = document.getElementById('chapter-next-hint');
+          const titleEl = document.getElementById('chapter-title');
+          if (clockEl) clockEl.textContent = chInfo.clock;
+          if (hintEl) hintEl.textContent = chInfo.nextHint;
+          if (titleEl) titleEl.textContent = `${chInfo.meta.title} (${chInfo.unlocked}/${total} åbne)`;
+          if (lastUnlockedCount !== -1 && chInfo.unlocked > lastUnlockedCount) {
+            lastUnlockedCount = chInfo.unlocked;
+            renderLobbyAndMissions();
+            showToast(`Nyt kapitel låst op: ${chInfo.meta.title}!`);
+          } else {
+            lastUnlockedCount = chInfo.unlocked;
+          }
         }
       }, 1000);
     }
@@ -914,7 +950,7 @@
       const waveSec = totalSec / 3;
       let waveIdx = 0;
       let nextUnlockSec = Math.ceil(waveSec);
-      if (elapsedSec >= waveSec * 2) {
+      if (state.unlockAllChapters || elapsedSec >= waveSec * 2) {
         waveIdx = 2;
         nextUnlockSec = 0;
       } else if (elapsedSec >= waveSec) {
@@ -1097,8 +1133,18 @@
       document.getElementById('modal-player-meta').textContent = `${getZodiacById(player.zodiac)[state.lang]} • ${player.done}/${player.total}`;
       const doneList = document.getElementById('modal-done-list'), todoList = document.getElementById('modal-todo-list');
       doneList.innerHTML = ''; todoList.innerHTML = '';
-      player.missions.filter((m) => m.done).forEach((pm) => { const meta = findMission(state.themeId, pm.id); if (meta) { const d = document.createElement('div'); d.className = 'rounded-xl p-3 text-xs'; d.style.background = 'var(--success-soft)'; d.innerHTML = `<p class="font-semibold">✓ ${escapeHtml(meta[state.lang])}</p>`; doneList.appendChild(d); } });
-      player.missions.filter((m) => !m.done).forEach((pm) => { const meta = findMission(state.themeId, pm.id); if (meta) { const d = document.createElement('div'); d.className = 'elevated rounded-xl p-3 text-xs'; d.innerHTML = `<span>○ ${escapeHtml(meta[state.lang])}</span>`; todoList.appendChild(d); } });
+      const doneItems = player.missions.filter((m) => m.done);
+      const todoItems = player.missions.filter((m) => !m.done);
+      if (!doneItems.length) {
+        doneList.innerHTML = `<p class="text-xs opacity-70">${escapeHtml(t.modalNoneDone)}</p>`;
+      } else {
+        doneItems.forEach((pm) => { const meta = findMission(state.themeId, pm.id); if (meta) { const d = document.createElement('div'); d.className = 'rounded-xl p-3 text-xs'; d.style.background = 'var(--success-soft)'; d.innerHTML = `<p class="font-semibold">✓ ${escapeHtml(meta[state.lang])}</p>`; doneList.appendChild(d); } });
+      }
+      if (!todoItems.length) {
+        todoList.innerHTML = `<p class="text-xs opacity-70">${escapeHtml(t.modalNoneTodo)}</p>`;
+      } else {
+        todoItems.forEach((pm) => { const meta = findMission(state.themeId, pm.id); if (meta) { const d = document.createElement('div'); d.className = 'elevated rounded-xl p-3 text-xs'; d.innerHTML = `<span>○ ${escapeHtml(meta[state.lang])}</span>`; todoList.appendChild(d); } });
+      }
       const modal = document.getElementById('player-modal'); modal.classList.remove('hidden'); modal.classList.add('flex');
     }
 
@@ -1164,7 +1210,8 @@
         btn.innerHTML = `<span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[11px]" style="background:${th.vars['--bg-grad-1']};color:${th.vars['--accent']};border:1px solid ${th.vars['--accent']};">${th.monogram}</span><span class="truncate">${th.label[state.lang]}</span>`;
         btn.onclick = () => {
           state.themeId = th.id; state.demoPlayers = createDemoPlayers(th.id, state.missionCount);
-          if (state.currentPlayer) { state.currentPlayer.missions = dealHand(th.id, state.missionCount); state.currentPlayer.swapsLeft = MAX_SWAPS; syncPlayerToFirebase(state.roomId, state.currentPlayer); }
+          if (state.currentPlayer) { state.currentPlayer.missions = dealHand(th.id, state.missionCount); state.currentPlayer.swapsLeft = state.swapsEnabled ? state.maxSwaps : 0; syncPlayerToFirebase(state.roomId, state.currentPlayer); }
+          syncRoomConfigToFirebase(state.roomId);
           render(); renderAdmin(); showToast(t.toastTheme(th.label[state.lang]));
         };
         grid.appendChild(btn);
@@ -1209,6 +1256,10 @@
       state.roomId = null;
       state.isHost = false;
       state.phase = 'lobby';
+      state.gameStartedAt = null;
+      state.unlockAllChapters = false;
+      state.lobbySecondsLeft = state.lobbyMinutes * 60;
+      lastUnlockedCount = -1;
       state.activeTab = 'missions';
       document.getElementById('room-code-input').value = '';
       updateRoomShareUI(null);
@@ -1226,14 +1277,15 @@
         return;
       }
       if (state.isHost && state.roomId) {
-        const ok = window.confirm(`Luk rummet ${state.roomId} for alle deltagere og gå tilbage til start?`);
+        const closingRoom = state.roomId;
+        const ok = window.confirm(`Luk rummet ${closingRoom} for alle deltagere og gå tilbage til start?`);
         if (!ok) return;
         try {
-          await remove(ref(db, `sidequest/rooms/${state.roomId}`));
+          await remove(ref(db, `sidequest/rooms/${closingRoom}`));
         } catch (e) {
           console.warn('Firebase remove room:', e);
         }
-        leaveRoomLocal(`Rum ${state.roomId} er lukket.`);
+        leaveRoomLocal(`Rum ${closingRoom} er lukket.`);
         return;
       }
       const ok = window.confirm('Vil du forlade rummet og gå tilbage til start?');
@@ -1270,7 +1322,7 @@
         state.isHost = true;
       }
       state.roomId = rCode;
-      state.currentPlayer = { id: localStorage.getItem('sq_pid') || ('p_' + Math.random().toString(36).slice(2, 8)), name, zodiac: state.selectedZodiacId, swapsLeft: MAX_SWAPS, missions: dealHand(state.themeId, state.missionCount), updatedAt: Date.now() };
+      state.currentPlayer = { id: localStorage.getItem('sq_pid') || ('p_' + Math.random().toString(36).slice(2, 8)), name, zodiac: state.selectedZodiacId, swapsLeft: state.swapsEnabled ? state.maxSwaps : 0, missions: dealHand(state.themeId, state.missionCount), updatedAt: Date.now() };
       localStorage.setItem('sq_pid', state.currentPlayer.id);
       subscribeRoom(rCode);
       await syncPlayerToFirebase(rCode, state.currentPlayer);
@@ -1284,9 +1336,9 @@
     const closeAdmin = () => { document.getElementById('admin-modal').classList.add('hidden'); document.getElementById('admin-modal').classList.remove('flex'); };
     document.getElementById('close-admin-modal').onclick = closeAdmin;
     document.getElementById('done-admin-btn').onclick = closeAdmin;
-    document.getElementById('admin-start-now-btn').onclick = async () => { state.phase = 'active'; state.lobbySecondsLeft = 0; state.gameStartedAt = Date.now(); await syncRoomConfigToFirebase(state.roomId, { lobbyEndsAt: null, gameStartedAt: state.gameStartedAt }); render(); renderAdmin(); launchConfetti(80); showToast(UI[state.lang].toastStarted); };
-    document.getElementById('admin-reset-lobby-btn').onclick = async () => { state.phase = 'lobby'; state.unlockAllChapters = false; state.lobbySecondsLeft = state.lobbyMinutes * 60; await syncRoomConfigToFirebase(state.roomId, { lobbyEndsAt: Date.now() + state.lobbySecondsLeft * 1000 }); render(); renderAdmin(); };
-    document.querySelectorAll('.count-btn').forEach((b) => b.onclick = async () => { state.missionCount = Number(b.dataset.count); state.demoPlayers = createDemoPlayers(state.themeId, state.missionCount); if (state.currentPlayer) { state.currentPlayer.missions = dealHand(state.themeId, state.missionCount); state.currentPlayer.swapsLeft = MAX_SWAPS; await syncPlayerToFirebase(state.roomId, state.currentPlayer); } render(); renderAdmin(); });
+    document.getElementById('admin-start-now-btn').onclick = async () => { state.phase = 'active'; state.lobbySecondsLeft = 0; state.gameStartedAt = Date.now(); lastUnlockedCount = state.currentPlayer ? getUnlockedMissionCount(state.currentPlayer.missions.length) : 0; await syncRoomConfigToFirebase(state.roomId, { lobbyEndsAt: null, gameStartedAt: state.gameStartedAt }); render(); renderAdmin(); launchConfetti(80); showToast(UI[state.lang].toastStarted); };
+    document.getElementById('admin-reset-lobby-btn').onclick = async () => { state.phase = 'lobby'; state.unlockAllChapters = false; state.gameStartedAt = null; lastUnlockedCount = -1; state.lobbySecondsLeft = state.lobbyMinutes * 60; await syncRoomConfigToFirebase(state.roomId, { lobbyEndsAt: Date.now() + state.lobbySecondsLeft * 1000, gameStartedAt: null, unlockAllChapters: false }); render(); renderAdmin(); };
+    document.querySelectorAll('.count-btn').forEach((b) => b.onclick = async () => { state.missionCount = Number(b.dataset.count); state.demoPlayers = createDemoPlayers(state.themeId, state.missionCount); if (state.currentPlayer) { state.currentPlayer.missions = dealHand(state.themeId, state.missionCount); state.currentPlayer.swapsLeft = state.swapsEnabled ? state.maxSwaps : 0; await syncPlayerToFirebase(state.roomId, state.currentPlayer); } await syncRoomConfigToFirebase(state.roomId); render(); renderAdmin(); });
     document.querySelectorAll('.mins-btn').forEach((b) => b.onclick = async () => {
       state.lobbyMinutes = Number(b.dataset.mins);
       state.lobbySecondsLeft = state.lobbyMinutes * 60;
@@ -1326,7 +1378,7 @@
       render(); renderAdmin();
       showToast(state.allowPhotosFromStart ? 'Foto tilladt fra start' : 'Foto gemt til Akt 3');
     };
-    document.getElementById('admin-reveal-range').oninput = (e) => { state.revealThreshold = Number(e.target.value); document.getElementById('admin-reveal-val').textContent = state.revealThreshold; render(); };
+    document.getElementById('admin-reveal-range').oninput = (e) => { state.revealThreshold = Number(e.target.value); document.getElementById('admin-reveal-val').textContent = state.revealThreshold; syncRoomConfigToFirebase(state.roomId); render(); };
     document.getElementById('admin-host-play-toggle').onchange = async (e) => {
       state.hostParticipates = e.target.checked;
       if (state.hostParticipates && !state.currentPlayer) {
@@ -1340,7 +1392,7 @@
           id: pid,
           name: savedName,
           zodiac: state.selectedZodiacId,
-          swapsLeft: MAX_SWAPS,
+          swapsLeft: state.swapsEnabled ? state.maxSwaps : 0,
           missions: dealHand(state.themeId, state.missionCount),
           updatedAt: Date.now()
         };
