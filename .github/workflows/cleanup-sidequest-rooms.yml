@@ -1,0 +1,120 @@
+name: Cleanup SideQuest Rooms
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Delete rooms older than 48 hours
+        env:
+          FIREBASE_DB_URL: ${{ secrets.FIREBASE_DB_URL }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          node - <<'EOF'
+          const crypto = require("crypto");
+
+          const dbUrl = (process.env.FIREBASE_DB_URL || "").replace(/\/+$/, "");
+          const saRaw = process.env.FIREBASE_SERVICE_ACCOUNT;
+          if (!dbUrl || !saRaw) {
+            throw new Error("Missing FIREBASE_DB_URL or FIREBASE_SERVICE_ACCOUNT secret");
+          }
+
+          const sa = JSON.parse(saRaw);
+
+          function base64url(input) {
+            return Buffer.from(input)
+              .toString("base64")
+              .replace(/=/g, "")
+              .replace(/\+/g, "-")
+              .replace(/\//g, "_");
+          }
+
+          async function getAccessToken() {
+            const now = Math.floor(Date.now() / 1000);
+            const header = base64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+            const claim = base64url(JSON.stringify({
+              iss: sa.client_email,
+              scope: "https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email",
+              aud: "https://oauth2.googleapis.com/token",
+              iat: now,
+              exp: now + 3600
+            }));
+            const unsigned = `${header}.${claim}`;
+            const sign = crypto.createSign("RSA-SHA256");
+            sign.update(unsigned);
+            const sig = base64url(sign.sign(sa.private_key));
+            const assertion = `${unsigned}.${sig}`;
+
+            const res = await fetch("https://oauth2.googleapis.com/token", {
+              method: "POST",
+              headers: { "Content-Type": "application/x-www-form-urlencoded" },
+              body: new URLSearchParams({
+                grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+                assertion
+              })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.access_token) {
+              throw new Error(`Token error: ${JSON.stringify(data)}`);
+            }
+            return data.access_token;
+          }
+
+          (async () => {
+            const token = await getAccessToken();
+            const roomsRes = await fetch(`${dbUrl}/sidequest/rooms.json?access_token=${encodeURIComponent(token)}`);
+            if (!roomsRes.ok) {
+              throw new Error(`GET failed: ${roomsRes.status} ${await roomsRes.text()}`);
+            }
+            const rooms = await roomsRes.json();
+            if (!rooms || typeof rooms !== "object") {
+              console.log("No rooms found.");
+              return;
+            }
+
+            const maxAgeMs = 48 * 60 * 60 * 1000;
+            const nowMs = Date.now();
+            let deleted = 0;
+
+            for (const [roomId, roomData] of Object.entries(rooms)) {
+              if (!roomData || typeof roomData !== "object") continue;
+
+              let lastActivity = Number(roomData.createdAt || 0);
+              if (roomData.players && typeof roomData.players === "object") {
+                for (const p of Object.values(roomData.players)) {
+                  const pTime = Number(p?.updatedAt || p?.joinedAt || 0);
+                  if (pTime > lastActivity) lastActivity = pTime;
+                }
+              }
+
+              if (!lastActivity || (nowMs - lastActivity) > maxAgeMs) {
+                const delRes = await fetch(`${dbUrl}/sidequest/rooms/${encodeURIComponent(roomId)}.json?access_token=${encodeURIComponent(token)}`, {
+                  method: "DELETE"
+                });
+                if (delRes.ok) {
+                  deleted++;
+                  console.log(`Deleted expired room: ${roomId}`);
+                } else {
+                  console.error(`Failed deleting ${roomId}: ${delRes.status}`);
+                }
+              }
+            }
+
+            console.log(`Cleanup done. Deleted ${deleted} room(s).`);
+          })();
+          EOF
