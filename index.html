@@ -1,227 +1,495 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="da">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SideQuest (vA-04)</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SideQuest (v05) — Social Party Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
+
   <style>
     :root {
-      --bg: #f8f5ef;
-      --surface: #fffdf9;
-      --ink: #24211d;
-      --muted: #6c6458;
-      --champagne: #e8dcc6;
-      --silver: #b8bec7;
-      --accent: #b89446;
-      --accent-soft: #cbb06a;
-      --border: #dfd3bd;
+      --bg-base: #fcfbf7;
+      --bg-grad-1: #fcfbf7;
+      --bg-grad-2: #f5f0e6;
+      --bg-grad-3: #ece5d5;
+      --bg-card: rgba(255, 255, 255, 0.88);
+      --bg-elevated: rgba(197, 155, 56, 0.08);
+      --text-primary: #1e1b18;
+      --text-secondary: #5e584e;
+      --text-muted: #7a7368;
+      --accent: #c59b38;
+      --accent-2: #9e7621;
+      --accent-soft: rgba(197, 155, 56, 0.16);
+      --accent-glow: rgba(197, 155, 56, 0.42);
+      --accent-text: #ffffff;
+      --border: rgba(169, 174, 182, 0.48);
+      --success: #15803d;
+      --success-soft: rgba(21, 128, 61, 0.12);
+      --danger: #e11d48;
+      --badge-bg: rgba(169, 174, 182, 0.22);
+      --shadow-card: 0 14px 36px rgba(30, 27, 24, 0.08);
     }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
     body {
-      margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at top, var(--surface), var(--bg));
-      color: var(--ink);
-      padding: 20px;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: var(--text-primary);
+      background-color: var(--bg-base);
       min-height: 100vh;
-      transition: background 0.25s ease, color 0.25s ease;
+      margin: 0;
+      overflow-x: hidden;
     }
-    .app {
-      max-width: 880px;
-      margin: 0 auto;
-      background: var(--surface);
+
+    .animated-bg {
+      position: fixed; inset: 0; z-index: -2;
+      background:
+        radial-gradient(circle at 15% 20%, var(--accent-soft), transparent 42%),
+        radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.08), transparent 40%),
+        radial-gradient(circle at 50% 90%, var(--accent-soft), transparent 45%),
+        linear-gradient(135deg, var(--bg-grad-1), var(--bg-grad-2), var(--bg-grad-3), var(--bg-grad-1));
+      background-size: 300% 300%;
+      animation: gradientShift 16s ease infinite;
+      transition: background 0.5s ease;
+    }
+
+    .silver-ornament {
+      position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+      transition: opacity 0.45s ease;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='900' viewBox='0 0 600 900' fill='none'%3E%3Cg stroke='%23a9aeb6' stroke-width='1.4' stroke-opacity='0.34'%3E%3Cpath d='M0 0 L300 185 L600 0'/%3E%3Cpath d='M0 900 L300 715 L600 900'/%3E%3Cline x1='300' y1='185' x2='300' y2='715' stroke-opacity='0.22'/%3E%3Cpath d='M300 280 C210 280 180 190 250 175 C300 165 290 240 240 240'/%3E%3Cpath d='M300 280 C390 280 420 190 350 175 C300 165 310 240 360 240'/%3E%3Cpath d='M300 620 C210 620 180 710 250 725 C300 735 290 660 240 660'/%3E%3Cpath d='M300 620 C390 620 420 710 350 725 C300 735 310 660 360 660'/%3E%3Ccircle cx='300' cy='450' r='118' stroke-opacity='0.24'/%3E%3C/g%3E%3Ccircle cx='185' cy='210' r='3' fill='%23b4b9c1' fill-opacity='0.38'/%3E%3Ccircle cx='415' cy='210' r='3' fill='%23b4b9c1' fill-opacity='0.38'/%3E%3Ccircle cx='185' cy='690' r='3' fill='%23b4b9c1' fill-opacity='0.38'/%3E%3Ccircle cx='415' cy='690' r='3' fill='%23b4b9c1' fill-opacity='0.38'/%3E%3C/svg%3E");
+      background-size: cover; background-position: center; background-repeat: no-repeat;
+    }
+    body.theme-silver .silver-ornament { opacity: 1; }
+
+    #ambient-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+    #confetti-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 100; pointer-events: none; }
+
+    .font-display { font-family: 'Playfair Display', Georgia, serif; }
+
+    .glass {
+      background: var(--bg-card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 22px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
-      transition: background 0.25s ease, border-color 0.25s ease;
+      box-shadow: var(--shadow-card);
     }
-    .top {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 14px;
-      margin-bottom: 18px;
+    .elevated { background: var(--bg-elevated); border: 1px solid var(--border); }
+
+    .accent-btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--accent-text);
+      box-shadow: 0 6px 22px var(--accent-soft);
+      transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.2s ease;
     }
-    .title-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 4px;
+    body.theme-silver .accent-btn {
+      background: linear-gradient(135deg, #e0be6b 0%, #c59b38 52%, #9e7621 100%);
+      color: #ffffff;
+      box-shadow: 0 8px 22px rgba(197, 155, 56, 0.36);
     }
-    h1 { margin: 0; font-size: 1.55rem; letter-spacing: 0.02em; }
+    .accent-btn:hover:not(:disabled) { filter: brightness(1.06); box-shadow: 0 8px 28px var(--accent-glow); }
+    .accent-btn:active:not(:disabled) { transform: scale(0.97); }
+    .accent-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+    .accent-outline { border: 1px solid var(--accent); color: var(--accent); background: var(--accent-soft); }
+
     .brand-ver {
-      font-size: 0.72rem;
-      font-weight: 800;
+      font-size: 10px; font-weight: 800; color: var(--accent);
+      background: var(--accent-soft); border: 1px solid var(--accent);
+      padding: 1px 6px; border-radius: 999px; line-height: 1.25; white-space: nowrap;
+    }
+
+    .logo-ring {
+      background: linear-gradient(135deg, var(--accent-soft), rgba(255, 255, 255, 0.08));
+      border: 1.5px solid var(--accent);
       color: var(--accent);
-      background: color-mix(in srgb, var(--accent) 14%, transparent);
-      border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
-      padding: 2px 7px;
-      border-radius: 999px;
-      line-height: 1.2;
-      letter-spacing: 0.02em;
-      white-space: nowrap;
+      box-shadow: 0 0 24px var(--accent-soft);
     }
-    .badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--champagne);
-      border: 1px solid var(--accent);
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--ink);
+    body.theme-silver .logo-ring {
+      background: radial-gradient(circle at 32% 28%, #e8cc7c 0%, #c59b38 58%, #9e7621 100%);
+      border: 1.5px solid #d4af37;
+      color: #1e1b18;
+      box-shadow: 0 6px 18px rgba(158, 118, 33, 0.28), inset 0 1px 2px rgba(255, 255, 255, 0.55);
     }
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
-    input, select, button {
-      font: inherit;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--ink);
+    .themed-input { background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-primary); }
+    .themed-input::placeholder { color: var(--text-muted); }
+    .themed-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+    .progress-track { background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+    .progress-fill { background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    .flip-wrapper { perspective: 1000px; }
+    .flip-inner { transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1); transform-style: preserve-3d; }
+    .flip-inner.flipping { transform: rotateY(360deg) scale(0.96); }
+
+    @keyframes revealPulse {
+      0% { box-shadow: 0 0 0 0 var(--accent-glow); }
+      50% { box-shadow: 0 0 22px 4px var(--accent-glow); }
+      100% { box-shadow: 0 0 0 0 transparent; }
     }
-    button {
-      background: linear-gradient(135deg, var(--accent-soft), var(--accent));
-      color: #fff;
-      border: none;
-      font-weight: 600;
-      cursor: pointer;
+    .revealed-glow { animation: revealPulse 2.2s ease-in-out infinite; border-color: var(--accent) !important; }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.5) translateY(10px); }
+      70% { transform: scale(1.08) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
     }
-    button.secondary {
-      background: var(--champagne);
-      color: var(--ink);
-      border: 1px solid var(--silver);
+    .avatar-pop { animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-in { animation: fadeInUp 0.28s ease-out forwards; }
+
+    .timer-ring-bg { stroke: rgba(255, 255, 255, 0.12); }
+    .timer-ring-progress {
+      stroke: var(--accent); stroke-linecap: round;
+      transition: stroke-dashoffset 0.9s linear, stroke 0.3s ease;
+      filter: drop-shadow(0 0 8px var(--accent-glow));
     }
-    .section-label {
-      font-size: 0.8rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin: 14px 0 8px;
+    .timer-urgent .timer-ring-progress { stroke: var(--danger); filter: drop-shadow(0 0 10px rgba(244, 63, 94, 0.7)); }
+
+    .tab-btn.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--accent-text); box-shadow: 0 4px 16px var(--accent-soft); }
+    .tab-btn:not(.active) { color: var(--text-secondary); }
+
+    .zodiac-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 2px solid rgba(255, 255, 255, 0.08);
+      transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
     }
-    .avatars {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-    .avatar-btn {
-      background: var(--surface);
-      color: var(--ink);
-      border: 2px solid var(--border);
-      border-radius: 14px;
-      padding: 10px 6px 8px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: transform .12s, border-color .15s, background .15s, box-shadow .15s;
-    }
-    .avatar-btn:hover {
+    body.theme-silver .zodiac-card { background: rgba(255, 255, 255, 0.72); border: 2px solid rgba(169, 174, 182, 0.38); }
+    .zodiac-card:hover { background: rgba(255, 255, 255, 0.08); transform: translateY(-2px); }
+    body.theme-silver .zodiac-card:hover { background: rgba(255, 255, 255, 0.96); }
+    .zodiac-card.selected {
+      background: rgba(34, 211, 238, 0.12);
+      border-color: #22d3ee;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.38), inset 0 0 12px rgba(34, 211, 238, 0.12);
       transform: scale(1.03);
     }
-    .avatar-btn.active {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent), 0 4px 14px rgba(0,0,0,0.12);
-      background: var(--champagne);
-      transform: scale(1.04);
+    body.theme-silver .zodiac-card.selected {
+      background: rgba(197, 155, 56, 0.14);
+      border-color: #c59b38;
+      box-shadow: 0 0 18px rgba(197, 155, 56, 0.42), inset 0 0 10px rgba(224, 190, 107, 0.22);
     }
-    .av-img {
-      width: 52px;
-      height: 52px;
-      object-fit: contain;
-      display: block;
-      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.28));
+    .zodiac-card svg { filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35)); }
+
+    #qr-box img, #qr-box canvas { width: 100% !important; height: 100% !important; display: block; }
+
+    #toast {
+      position: fixed; bottom: 5.5rem; left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease; z-index: 95;
     }
-    .av-emoji {
-      font-size: 2.35rem;
-      line-height: 1.1;
-      display: block;
-      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
-    }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 14px;
-    }
-    .card {
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      background: color-mix(in srgb, var(--surface) 92%, var(--champagne));
-    }
-    .status { font-size: 0.9rem; color: var(--muted); margin-top: 8px; }
-    ul { padding-left: 0; margin: 8px 0 0; list-style: none; }
-    .player-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-    .player-row .av-img { width: 28px; height: 28px; }
-    .player-row .av-emoji { font-size: 1.35rem; }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
   </style>
 </head>
-<body>
-  <div class="app">
-    <div class="top">
-      <div>
-        <span class="badge" id="themeBadge">Sølvbryllup · 25 år</span>
-        <div class="title-row">
-          <h1 id="titleText">SideQuest</h1>
-          <span class="brand-ver" id="appVersion">vA-04</span>
+<body class="antialiased">
+  <div class="animated-bg"></div>
+  <div class="silver-ornament"></div>
+  <canvas id="ambient-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 pb-24 pt-3 sm:px-6 sm:pt-5">
+
+    <!-- Sticky Header -->
+    <header class="glass sticky top-3 z-30 mb-5 flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 sm:px-4">
+      <div class="flex min-w-0 items-center gap-3">
+        <div id="header-monogram" class="logo-ring font-display flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold tracking-wide sm:h-11 sm:w-11 sm:text-base">
+          AK
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="truncate text-sm font-extrabold tracking-tight sm:text-base">SideQuest</h1>
+            <span id="app-version" class="brand-ver">v05</span>
+            <span id="phase-badge" class="hidden shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:inline-block" style="background: var(--accent-soft); color: var(--accent);">LOBBY</span>
+          </div>
+          <p id="header-theme-name" class="truncate text-[11px] font-medium" style="color: var(--text-muted);">Sølvbryllup</p>
         </div>
       </div>
-      <div class="controls">
-        <select id="themeSelect" aria-label="Theme"></select>
-        <select id="langSelect" aria-label="Language">
-          <option value="da">DA</option>
-          <option value="vi">VI</option>
-          <option value="en">EN</option>
-        </select>
-      </div>
-    </div>
 
-    <div class="row">
-      <input id="roomInput" placeholder="Rumkode (fx SLV27)" maxlength="8" style="width:160px" />
-      <input id="nameInput" placeholder="Dit navn" maxlength="24" style="flex:1;min-width:160px" />
-      <input id="yearInput" type="number" placeholder="Fødselsår (fx 1981)" min="1920" max="2030" style="width:155px" />
-      <button id="joinBtn">Opret / Tilslut rum</button>
-      <button class="secondary" id="leaveBtn" type="button">Forlad</button>
-    </div>
-
-    <div class="section-label" id="avatarLabel">Vælg dit stjernetegn (12 + 2 vietnamesiske)</div>
-    <div class="avatars" id="avatarGrid"></div>
-
-    <div class="grid-2">
-      <div class="card">
-        <strong id="lobbyTitle">Lobby & nedtælling</strong>
-        <div class="status" id="timerText">10:00</div>
-        <div class="row" style="margin-top:10px">
-          <button class="secondary" id="swapBtn" type="button">1-til-1 byt (3)</button>
-          <button class="secondary" id="missionBtn" type="button">Fuldfør mission</button>
+      <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div class="elevated flex items-center rounded-xl p-0.5 text-[11px] font-bold sm:text-xs" role="group" aria-label="Language">
+          <button data-lang="da" class="lang-btn rounded-lg px-2 py-1.5 transition">DA</button>
+          <button data-lang="vi" class="lang-btn rounded-lg px-2 py-1.5 transition">VI</button>
+          <button data-lang="en" class="lang-btn rounded-lg px-2 py-1.5 transition">EN</button>
         </div>
-        <div class="status" id="secretText">Hemmelig identitet: skjult indtil ≤ 3 missioner tilbage.</div>
+        <button id="open-admin-btn" class="elevated flex h-9 w-9 items-center justify-center rounded-xl transition hover:opacity-80" aria-label="Host Settings">
+          <svg style="width:18px;height:18px;color:var(--text-secondary);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
       </div>
+    </header>
 
-      <div class="card">
-        <strong id="playersTitle">Spillere i rummet</strong>
-        <ul id="playerList"></ul>
-      </div>
-    </div>
+    <main class="flex-1">
 
-    <div class="status" id="statusText">Klar til live-sync mod sidequest/rooms.</div>
+      <!-- VIEW 1: CHECK-IN / ZODIAC SETUP -->
+      <section id="view-checkin" class="hidden animate-in">
+        <div class="glass rounded-3xl p-5 sm:p-7">
+          <div class="text-center mb-5">
+            <h2 id="checkin-title" class="font-display mb-1 text-2xl font-bold sm:text-3xl">Velkommen til SideQuest</h2>
+            <p id="checkin-desc" class="mx-auto max-w-md text-xs leading-relaxed sm:text-sm" style="color: var(--text-secondary);">
+              Indtast dit navn og fødselsår for at få dit stjernetegn-avatar og dine hemmelige missioner.
+            </p>
+          </div>
+
+          <form id="checkin-form" class="mx-auto max-w-md space-y-4">
+            <!-- Room code + Auto-generate -->
+            <div>
+              <label for="room-code-input" class="mb-1.5 block text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--text-secondary);">RUMKODE (VALGFRI)</label>
+              <div class="flex gap-2">
+                <input id="room-code-input" type="text" maxlength="8" class="themed-input flex-1 rounded-2xl px-4 py-2.5 text-center text-sm font-black uppercase tracking-[0.2em]" placeholder="FX SLV27" />
+                <button type="button" id="gen-room-btn" class="elevated shrink-0 rounded-2xl px-3.5 py-2.5 text-xs font-extrabold transition hover:opacity-85">Udtræk kode</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-5 gap-3">
+              <div class="col-span-3">
+                <label id="label-name" for="player-name-input" class="mb-1.5 block text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--text-secondary);">DIT NAVN</label>
+                <input id="player-name-input" type="text" maxlength="24" required class="themed-input w-full rounded-2xl px-4 py-3 text-sm font-bold" placeholder="F.eks. Far..." />
+              </div>
+              <div class="col-span-2">
+                <label id="label-year" for="player-year-input" class="mb-1.5 block text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--text-secondary);">FØDSELSÅR</label>
+                <input id="player-year-input" type="number" min="1920" max="2026" value="1981" class="themed-input w-full rounded-2xl px-3 py-3 text-center text-sm font-black tracking-wide" />
+              </div>
+            </div>
+
+            <p id="jan-feb-note" class="-mt-1 text-xs font-medium" style="color: var(--text-muted);">
+              Født i jan/feb? Tjek evt. året før.
+            </p>
+
+            <div class="flex items-center justify-between pt-1">
+              <p id="label-pick-avatar" class="text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--text-secondary);">VÆLG DIT STJERNETEGN</p>
+              <span id="checkin-zodiac-label" class="inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-[11px] font-extrabold" style="background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);">
+                Abe
+              </span>
+            </div>
+
+            <div id="zodiac-picker" class="grid grid-cols-4 gap-2.5"></div>
+            <div id="zodiac-picker-vn" class="flex justify-center gap-2.5"></div>
+
+            <button type="submit" id="checkin-submit-btn" class="accent-btn mt-3 w-full rounded-2xl py-3.5 text-sm font-extrabold uppercase tracking-wider sm:text-base">
+              Gå ind i lobbyen →
+            </button>
+          </form>
+
+          <div class="mt-5 flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold" style="color: var(--text-muted);">
+            <span id="checkin-meta-count" class="rounded-full px-3 py-1" style="background: var(--badge-bg); color: var(--text-secondary);">5 missioner</span>
+            <span id="checkin-meta-ev" class="rounded-full px-3 py-1" style="background: var(--badge-bg); color: var(--text-secondary);">Min. 3 beviser</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: LOBBY & MISSIONS -->
+      <section id="view-missions" class="hidden animate-in space-y-4">
+
+        <!-- ROOM SHARE & QR BAR -->
+        <div id="room-share-card" class="glass hidden rounded-3xl p-4 sm:p-5">
+          <div class="flex flex-wrap items-center gap-4">
+            <div id="qr-box" class="h-24 w-24 shrink-0 rounded-xl bg-white p-1.5 shadow"></div>
+            <div class="min-w-[180px] flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider" style="color: var(--text-muted);">Rumkode</span>
+                <span id="active-room-badge" class="rounded-lg px-2.5 py-0.5 text-sm font-black tracking-[0.18em]" style="background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);">SLV27</span>
+              </div>
+              <p id="share-url-text" class="mt-1.5 break-all text-xs font-semibold" style="color: var(--text-secondary);"></p>
+              <button type="button" id="copy-link-btn" class="elevated mt-2.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition hover:opacity-85">Kopiér delelink</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- LOBBY COUNTDOWN -->
+        <div id="lobby-card" class="glass rounded-3xl p-5 sm:p-6">
+          <div class="flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div id="timer-container" class="relative flex h-32 w-32 shrink-0 items-center justify-center">
+              <svg class="h-full w-full -rotate-90" viewBox="0 0 120 120">
+                <circle class="timer-ring-bg" cx="60" cy="60" r="52" fill="none" stroke-width="8"></circle>
+                <circle id="timer-ring-progress" class="timer-ring-progress" cx="60" cy="60" r="52" fill="none" stroke-width="8" stroke-dasharray="326.725" stroke-dashoffset="0"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span id="lobby-timer-text" class="text-2xl font-black tabular-nums tracking-tight">10:00</span>
+                <span id="lobby-timer-sub" class="text-[9px] font-bold uppercase tracking-widest" style="color: var(--text-muted);">Start om</span>
+              </div>
+            </div>
+
+            <div class="min-w-0 flex-1 text-center sm:text-left">
+              <div class="mb-2 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                <h2 id="lobby-heading" class="text-lg font-extrabold sm:text-xl">Lobbyen er åben</h2>
+                <span id="lobby-player-count" class="rounded-full px-2.5 py-0.5 text-xs font-bold" style="background: var(--accent-soft); color: var(--accent);">7 klar</span>
+              </div>
+              <p id="lobby-sub" class="mb-3 text-xs leading-relaxed" style="color: var(--text-secondary);">
+                Ingen navne vises endnu! Brug tiden på at bytte op til 3 missioner, inden spillet starter.
+              </p>
+              <div id="lobby-avatar-grid" class="flex flex-wrap items-center justify-center gap-2 sm:justify-start"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PLAYER STATUS & PROGRESS CARD -->
+        <div class="glass rounded-3xl p-4 sm:p-5">
+          <div class="mb-3 flex items-center justify-between gap-3">
+            <div class="flex min-w-0 items-center gap-3">
+              <div id="my-avatar-badge" class="logo-ring flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl"></div>
+              <div class="min-w-0">
+                <p id="missions-greeting" class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--text-muted);">Dine missioner</p>
+                <h2 id="missions-player-name" class="truncate text-lg font-extrabold sm:text-xl">Spiller</h2>
+              </div>
+            </div>
+            <div class="flex shrink-0 flex-col items-end gap-1">
+              <span id="missions-score-pill" class="accent-outline rounded-full px-3 py-1 text-xs font-extrabold sm:text-sm">0/5</span>
+              <span id="swaps-left-pill" class="text-[11px] font-bold" style="color: var(--text-secondary);">🔄 3 byt tilbage</span>
+            </div>
+          </div>
+
+          <div class="progress-track h-2.5 w-full rounded-full">
+            <div id="missions-progress-bar" class="progress-fill h-full rounded-full" style="width: 0%;"></div>
+          </div>
+
+          <div id="reveal-status-banner" class="mt-3 flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2 text-xs font-semibold" style="background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-secondary);">
+            <span id="reveal-status-text">🔒 Dit navn er skjult på scorelisten</span>
+            <button id="switch-player-btn" class="shrink-0 font-bold underline opacity-80 hover:opacity-100">Skift</button>
+          </div>
+
+          <p id="all-done-banner" class="mt-3 hidden rounded-2xl px-4 py-2.5 text-center text-sm font-extrabold" style="background: var(--success-soft); color: var(--success);">
+            Alle missioner fuldført! 🎉
+          </p>
+        </div>
+
+        <div id="missions-list" class="space-y-3"></div>
+      </section>
+
+      <!-- VIEW 3: LEADERBOARD -->
+      <section id="view-leaderboard" class="hidden animate-in space-y-4">
+        <div class="glass rounded-3xl p-5">
+          <div class="mb-4 flex items-start justify-between gap-2">
+            <div>
+              <h2 id="lb-heading" class="text-lg font-extrabold sm:text-xl">Top 5 Scoreliste</h2>
+              <p id="lb-subheading" class="text-xs" style="color: var(--text-muted);">Navne afsløres når ≤ 3 missioner mangler</p>
+            </div>
+            <span id="lb-count-badge" class="shrink-0 rounded-full px-3 py-1 text-xs font-bold" style="background: var(--badge-bg); color: var(--text-secondary);">7 spillere</span>
+          </div>
+          <div id="leaderboard-list" class="space-y-2.5"></div>
+          <button id="lb-toggle-all-btn" class="elevated mt-4 w-full rounded-2xl py-3 text-sm font-bold transition hover:opacity-90" style="color: var(--text-primary);">
+            Vis alle
+          </button>
+        </div>
+      </section>
+    </main>
   </div>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="fixed bottom-3 left-1/2 z-30 w-[calc(100%-2rem)] max-w-md -translate-x-1/2">
+    <div class="glass flex items-center gap-1.5 rounded-2xl p-1.5 shadow-2xl">
+      <button data-tab="missions" class="tab-btn active flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold transition">
+        <span id="nav-missions-label">Missioner</span>
+      </button>
+      <button data-tab="leaderboard" class="tab-btn flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold transition">
+        <span id="nav-lb-label">Top 5</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- PLAYER DETAIL MODAL -->
+  <div id="player-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/65 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+    <div class="glass animate-in max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl p-5 sm:rounded-3xl sm:p-6">
+      <div class="mb-4 flex items-start justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-3">
+          <div id="modal-avatar" class="logo-ring flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl"></div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="modal-rank-badge" class="rounded-lg px-2 py-0.5 text-[11px] font-extrabold">#1</span>
+              <h3 id="modal-player-name" class="truncate text-lg font-extrabold sm:text-xl">🔒 Hemmelig spiller</h3>
+            </div>
+            <p id="modal-player-meta" class="mt-0.5 text-xs" style="color: var(--text-muted);">3/5 • Opdateret lige nu</p>
+          </div>
+        </div>
+        <button id="close-player-modal" class="elevated flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-lg font-bold hover:opacity-80" aria-label="Close">×</button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <h4 id="modal-done-heading" class="mb-2 text-xs font-bold uppercase tracking-wider" style="color: var(--success);">Fuldførte missioner & beviser</h4>
+          <div id="modal-done-list" class="space-y-2.5"></div>
+        </div>
+        <div>
+          <h4 id="modal-todo-heading" class="mb-2 text-xs font-bold uppercase tracking-wider" style="color: var(--accent);">Manglende missioner</h4>
+          <div id="modal-todo-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOST / ADMIN PANEL MODAL -->
+  <div id="admin-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+    <div class="glass animate-in max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-t-3xl p-5 sm:rounded-3xl sm:p-6">
+      <div class="mb-5 flex items-center justify-between">
+        <div>
+          <h3 id="admin-heading" class="text-lg font-extrabold sm:text-xl">Værts-kontrolpanel</h3>
+          <p id="admin-subheading" class="text-xs" style="color: var(--text-muted);">Styr tema, lobby-tid, missioner og afsløring</p>
+        </div>
+        <button id="close-admin-modal" class="elevated flex h-9 w-9 items-center justify-center rounded-xl text-lg font-bold hover:opacity-80" aria-label="Close">×</button>
+      </div>
+      <div class="space-y-5">
+        <div class="elevated flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5">
+          <div>
+            <p id="admin-phase-label" class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent);">Spil-status: Lobby</p>
+            <p id="admin-phase-desc" class="text-[11px]" style="color: var(--text-muted);">Start spillet med det samme eller nulstil nedtællingen</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="admin-start-now-btn" class="accent-btn rounded-xl px-4 py-2 text-xs font-extrabold">Start nu!</button>
+            <button id="admin-reset-lobby-btn" class="elevated rounded-xl px-3 py-2 text-xs font-bold hover:opacity-80">Nulstil lobby</button>
+          </div>
+        </div>
+        <div>
+          <label id="admin-theme-label" class="mb-2 block text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Vælg tema (7 Wow-presets)</label>
+          <div id="admin-theme-grid" class="grid grid-cols-2 gap-2 sm:grid-cols-3"></div>
+        </div>
+        <div>
+          <label id="admin-count-label" class="mb-2 block text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Antal missioner pr. spiller</label>
+          <div class="flex gap-2">
+            <button data-count="5" class="count-btn elevated flex-1 rounded-xl py-2.5 text-sm font-extrabold transition">5</button>
+            <button data-count="7" class="count-btn elevated flex-1 rounded-xl py-2.5 text-sm font-extrabold transition">7</button>
+            <button data-count="10" class="count-btn elevated flex-1 rounded-xl py-2.5 text-sm font-extrabold transition">10</button>
+          </div>
+        </div>
+        <div>
+          <label id="admin-timer-label" class="mb-2 block text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Lobby-nedtælling (minutter)</label>
+          <div class="flex gap-2">
+            <button data-mins="1" class="mins-btn elevated flex-1 rounded-xl py-2 text-xs font-extrabold transition">1 min</button>
+            <button data-mins="5" class="mins-btn elevated flex-1 rounded-xl py-2 text-xs font-extrabold transition">5 min</button>
+            <button data-mins="10" class="mins-btn elevated flex-1 rounded-xl py-2 text-xs font-extrabold transition">10 min</button>
+            <button data-mins="15" class="mins-btn elevated flex-1 rounded-xl py-2 text-xs font-extrabold transition">15 min</button>
+          </div>
+        </div>
+        <div>
+          <div class="mb-2 flex items-center justify-between">
+            <label id="admin-reveal-label" class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Afslør navn når missioner tilbage ≤</label>
+            <span id="admin-reveal-val" class="accent-outline rounded-lg px-2.5 py-0.5 text-xs font-extrabold">3</span>
+          </div>
+          <input id="admin-reveal-range" type="range" min="1" max="5" value="3" class="w-full accent-amber-400" />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t pt-4" style="border-color: var(--border);">
+          <button id="admin-sim-progress-btn" class="elevated rounded-xl px-3.5 py-2 text-xs font-bold hover:opacity-90">+ Simuler demo-fremgang</button>
+          <button id="done-admin-btn" class="accent-btn rounded-xl px-5 py-2 text-xs font-extrabold">Færdig</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="glass rounded-full px-5 py-2.5 text-xs font-extrabold shadow-2xl"></div>
 
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getDatabase, ref, set, update, onValue } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
 
-    const APP_VERSION = 'vA-04';
+    const APP_VERSION = 'v05';
+    document.getElementById('app-version').textContent = APP_VERSION;
 
     const firebaseConfig = {
       apiKey: "AIzaSyDDAAtgnz-KBbD0EGUe6jK867XGx_rdSAU",
@@ -233,316 +501,473 @@
       appId: "1:769507668416:web:a8cbef851e4c496f55d825"
     };
 
-    const THEMES = {
-      'silver-wedding': {
-        da: 'Sølvbryllup · 25 år',
-        vi: 'Kỷ niệm 25 năm · Bạc',
-        en: 'Silver Wedding · 25 yrs',
-        vars: {
-          '--bg': '#f8f5ef', '--surface': '#fffdf9', '--ink': '#24211d', '--muted': '#6c6458',
-          '--champagne': '#e8dcc6', '--silver': '#b8bec7', '--accent': '#b89446', '--accent-soft': '#cbb06a', '--border': '#dfd3bd'
-        }
-      },
-      'birthday': {
-        da: 'Fødselsdag',
-        vi: 'Sinh nhật',
-        en: 'Birthday',
-        vars: {
-          '--bg': '#fff7f2', '--surface': '#ffffff', '--ink': '#2b2024', '--muted': '#705862',
-          '--champagne': '#ffe3d3', '--silver': '#f4b5a6', '--accent': '#e05a47', '--accent-soft': '#f0866f', '--border': '#f4d1c2'
-        }
-      },
-      'christmas': {
-        da: 'Jul',
-        vi: 'Giáng sinh',
-        en: 'Christmas',
-        vars: {
-          '--bg': '#f2f6f3', '--surface': '#fcfffd', '--ink': '#1b2b22', '--muted': '#4c6356',
-          '--champagne': '#e5efe8', '--silver': '#c7a454', '--accent': '#9e2a2b', '--accent-soft': '#bf4342', '--border': '#cbd8cf'
-        }
-      },
-      'newyear': {
-        da: 'Nytår',
-        vi: 'Năm mới',
-        en: 'New Year',
-        vars: {
-          '--bg': '#0f1422', '--surface': '#182036', '--ink': '#f4f6fb', '--muted': '#b3bdd4',
-          '--champagne': '#242f4d', '--silver': '#6e7c9e', '--accent': '#d4af37', '--accent-soft': '#e5c76b', '--border': '#2e3c5f'
-        }
-      },
-      'summer': {
-        da: 'Sommerfest',
-        vi: 'Tiệc mùa hè',
-        en: 'Summer Party',
-        vars: {
-          '--bg': '#eef8fa', '--surface': '#ffffff', '--ink': '#18323a', '--muted': '#4f737d',
-          '--champagne': '#d5f0f5', '--silver': '#94cfd9', '--accent': '#0d9488', '--accent-soft': '#2dd4bf', '--border': '#bde3ea'
-        }
-      },
-      'company': {
-        da: 'Firmafest',
-        vi: 'Tiệc công ty',
-        en: 'Company Event',
-        vars: {
-          '--bg': '#f3f5f8', '--surface': '#ffffff', '--ink': '#1d2433', '--muted': '#5c667a',
-          '--champagne': '#e5eaf2', '--silver': '#b8c4d9', '--accent': '#2563eb', '--accent-soft': '#4f83f1', '--border': '#d3dbe8'
-        }
-      },
-      'casual': {
-        da: 'Venner / Hygge',
-        vi: 'Bạn bè / Gặp gỡ',
-        en: 'Friends / Hangout',
-        vars: {
-          '--bg': '#f5f2f9', '--surface': '#ffffff', '--ink': '#261f33', '--muted': '#64597a',
-          '--champagne': '#ebe4f5', '--silver': '#c5b7dc', '--accent': '#7c3aed', '--accent-soft': '#9f67fa', '--border': '#dcd2ec'
-        }
-      }
-    };
-
-    const AVATAR_META = {
-      rat:     { emoji: '🐭', da: 'Rotte',       vi: 'Tý (Chuột)',   en: 'Rat' },
-      ox:      { emoji: '🐮', da: 'Okse',        vi: 'Sửu (Trâu)',   en: 'Ox' },
-      tiger:   { emoji: '🐯', da: 'Tiger',       vi: 'Dần (Hổ)',     en: 'Tiger' },
-      rabbit:  { emoji: '🐰', da: 'Kanin',       vi: 'Mão (Mèo)',    en: 'Rabbit' },
-      dragon:  { emoji: '🐲', da: 'Drage',       vi: 'Thìn (Rồng)',  en: 'Dragon' },
-      snake:   { emoji: '🐍', da: 'Slange',      vi: 'Tỵ (Rắn)',     en: 'Snake' },
-      horse:   { emoji: '🐴', da: 'Hest',        vi: 'Ngọ (Ngựa)',   en: 'Horse' },
-      goat:    { emoji: '🐐', da: 'Ged',         vi: 'Mùi (Dê)',     en: 'Goat' },
-      monkey:  { emoji: '🐵', da: 'Abe',         vi: 'Thân (Khỉ)',   en: 'Monkey' },
-      rooster: { emoji: '🐓', da: 'Hane',        vi: 'Dậu (Gà)',     en: 'Rooster' },
-      dog:     { emoji: '🐶', da: 'Hund',        vi: 'Tuất (Chó)',   en: 'Dog' },
-      pig:     { emoji: '🐷', da: 'Gris',        vi: 'Hợi (Lợn)',    en: 'Pig' },
-      cat:     { emoji: '🐱', da: 'Kat',         vi: 'Mèo (VN)',     en: 'Cat (VN)' },
-      buffalo: { emoji: '🐃', da: 'Vandbøffel',  vi: 'Trâu (VN)',    en: 'Buffalo (VN)' }
-    };
-
-    const AVATAR_ORDER = [
-      'rat', 'ox', 'tiger', 'rabbit',
-      'dragon', 'snake', 'horse', 'goat',
-      'monkey', 'rooster', 'dog', 'pig',
-      'cat', 'buffalo'
-    ];
-
-    const ZODIAC_CYCLE = ['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'goat', 'monkey', 'rooster', 'dog', 'pig'];
-
-    function avatarSrc(id) {
-      return `avatars/${id}.png`;
-    }
-
-    function avatarMarkup(id) {
-      const m = AVATAR_META[id] || AVATAR_META.cat;
-      return `<img class="av-img" src="${avatarSrc(id)}" alt="${m.da}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span class="av-emoji" style="display:none">${m.emoji}</span>`;
-    }
-
-    const I18N = {
-      da: {
-        join: 'Opret / Tilslut rum',
-        leave: 'Forlad',
-        avatarLabel: 'Vælg dit stjernetegn (12 + 2 vietnamesiske)',
-        lobby: 'Lobby & nedtælling',
-        players: 'Spillere i rummet',
-        roomPh: 'Rumkode (fx SLV27)',
-        namePh: 'Dit navn',
-        yearPh: 'Fødselsår (fx 1981)'
-      },
-      vi: {
-        join: 'Tạo / Vào phòng',
-        leave: 'Rời',
-        avatarLabel: 'Chọn con giáp (12 + 2 Việt Nam)',
-        lobby: 'Sảnh & đếm ngược',
-        players: 'Người chơi trong phòng',
-        roomPh: 'Mã phòng (VD: SLV27)',
-        namePh: 'Tên của bạn',
-        yearPh: 'Năm sinh (VD: 1981)'
-      },
-      en: {
-        join: 'Create / Join room',
-        leave: 'Leave',
-        avatarLabel: 'Choose your zodiac (12 + 2 Vietnamese)',
-        lobby: 'Lobby & countdown',
-        players: 'Players in room',
-        roomPh: 'Room code (e.g. SLV27)',
-        namePh: 'Your name',
-        yearPh: 'Birth year (e.g. 1981)'
-      }
-    };
-
     const db = getDatabase(initializeApp(firebaseConfig));
 
-    let currentLang = 'da';
-    let currentTheme = 'silver-wedding';
-    let selectedAvatar = 'cat';
-    let swapsLeft = 3;
-    let missionsLeft = 6;
-    let currentRoomId = null;
-    let unsubPlayers = null;
-    let unsubTheme = null;
-    let latestPlayers = {};
-    const playerId = localStorage.getItem('sq_pid') || ('p_' + Math.random().toString(36).slice(2, 8));
-    localStorage.setItem('sq_pid', playerId);
-
-    document.getElementById('appVersion').textContent = APP_VERSION;
-
-    const themeSelect = document.getElementById('themeSelect');
-    const avatarGrid = document.getElementById('avatarGrid');
-    const roomInput = document.getElementById('roomInput');
-    const nameInput = document.getElementById('nameInput');
-    const yearInput = document.getElementById('yearInput');
-    const statusText = document.getElementById('statusText');
-
-    function populateThemeOptions() {
-      themeSelect.innerHTML = '';
-      Object.entries(THEMES).forEach(([id, meta]) => {
-        const opt = document.createElement('option');
-        opt.value = id;
-        opt.textContent = meta[currentLang] || meta.da;
-        if (id === currentTheme) opt.selected = true;
-        themeSelect.appendChild(opt);
-      });
-    }
-
-    function applyTheme(themeId) {
-      const theme = THEMES[themeId] || THEMES['silver-wedding'];
-      currentTheme = THEMES[themeId] ? themeId : 'silver-wedding';
-      Object.entries(theme.vars).forEach(([k, v]) => {
-        document.documentElement.style.setProperty(k, v);
-      });
-      document.getElementById('themeBadge').textContent = theme[currentLang] || theme.da;
-      document.title = `SideQuest — ${theme[currentLang] || theme.da} (${APP_VERSION})`;
-      populateThemeOptions();
-    }
-
-    function renderAvatars() {
-      avatarGrid.innerHTML = '';
-      AVATAR_ORDER.forEach((id) => {
-        const meta = AVATAR_META[id];
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'avatar-btn' + (id === selectedAvatar ? ' active' : '');
-        btn.innerHTML = `${avatarMarkup(id)}<span>${meta[currentLang] || meta.da}</span>`;
-        btn.onclick = () => {
-          selectedAvatar = id;
-          renderAvatars();
-        };
-        avatarGrid.appendChild(btn);
-      });
-    }
-
-    function renderPlayers() {
-      const list = document.getElementById('playerList');
-      list.innerHTML = '';
-      Object.values(latestPlayers).forEach((p) => {
-        const meta = AVATAR_META[p.avatar] || AVATAR_META.cat;
-        const li = document.createElement('li');
-        li.className = 'player-row';
-        li.innerHTML = `${avatarMarkup(p.avatar)}<span><strong>${p.name}</strong> · ${meta[currentLang] || meta.da}</span>`;
-        list.appendChild(li);
-      });
-    }
-
-    themeSelect.onchange = async (e) => {
-      const nextTheme = e.target.value;
-      applyTheme(nextTheme);
-      if (currentRoomId) {
-        try {
-          await update(ref(db, `sidequest/rooms/${currentRoomId}`), { theme: nextTheme });
-        } catch (err) {
-          statusText.textContent = `Kunne ikke gemme tema: ${err.message}`;
-        }
-      }
+    // 14 crisp hand-crafted sticker SVGs (12 standard + 2 extra Vietnamese)
+    const ZODIAC_SVGS = {
+      rat: `<svg viewBox="0 0 100 100" class="w-12 h-12 sm:w-14 sm:h-14"><g stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><circle cx="25" cy="30" r="16" fill="#9ca3af"/><circle cx="75" cy="30" r="16" fill="#9ca3af"/><ellipse cx="50" cy="56" rx="30" ry="26" fill="#9ca3af"/></g><circle cx="25" cy="30" r="10" fill="#fda4af"/><circle cx="75" cy="30" r="10" fill="#fda4af"/><ellipse cx="50" cy="56" rx="28" ry="24" fill="#a8adb7"/><circle cx="38" cy="52" r="4" fill="#1f2937"/><circle cx="62" cy="52" r="4" fill="#1f2937"/><circle cx="37" cy="50.5" r="1.4" fill="#fff"/><circle cx="61" cy="50.5" r="1.4" fill="#fff"/><ellipse cx="29" cy="60" rx="5" ry="3" fill="#fda4af" opacity="0.65"/><ellipse cx="71" cy="60" rx="5" ry="3" fill="#fda4af" opacity="0.65"/><ellipse cx="50" cy="60" rx="4.5" ry="3.2" fill="#f43f5e"/><path d="M44 66 Q50 71 56 66" fill="none" stroke="#1f2937" stroke-width="2.5" stroke-linecap="round"/><path d="M22 57 L33 59 M22 63 L33 62 M78 57 L67 59 M78 63 L67 62" stroke="#4b5563" stroke-width="2" stroke-linecap="round"/></svg>`,
+      ox: `<svg viewBox="0 0 100 100" class="w-12 h-12 sm:w-14 sm:h-14"><g stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M28 32 Q18 20 26 14 Q34 22 36 28 Z" fill="#fef3c7"/><path d="M72 32 Q82 20 74 14 Q66 22 64 28 Z" fill="#fef3c7"/><ellipse cx="19" cy="43" rx="11" ry="6" fill="#92400e"/><ellipse cx="81" cy="43" rx="11" ry="6" fill="#92400e"/><rect x="24" y="27" width="52" height="50" rx="22" fill="#92400e"/></g><path d="M28 32 Q19 21 26 15 Q34 22 36 28 Z" fill="#fde68a"/><path d="M72 32 Q81 21 74 15 Q66 22 64 28 Z" fill="#fde68a"/><ellipse cx="19" cy="43" rx="10" ry="5" fill="#a16207"/><ellipse cx="81" cy="43" rx="10" ry="5" fill="#a16207"/><rect x="25" y="28" width="50" height="48" rx="21" fill="#a46949"/><ellipse cx="50" cy="64" rx="19" ry="12" fill="#f3c6a5"/><path d="M35 48 Q40 52 44 48" fill="none" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/><path d="M56 48 Q60 52 65 48" fill="none" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/><circle cx="43" cy="64" r="2.6" fill="#5c3a21"/><circle cx="57" cy="64" r="2.6" fill="#5c3a21"/><path d="M45 70 Q50 73 55 70" fill="none" stroke="#5c3a21" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+      tiger: `<svg viewBox="0 0 100 100" class="w-12 h-12 sm:w-14 sm:h-14"><g stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><circle cx="26" cy="30" r="12" fill="#f97316"/><circle cx="74" cy="30" r="12" fill="#f97316"/><ellipse cx="50" cy="56" rx="31" ry="26" fill="#f97316"/></g><circle cx="26" cy="30" r="7" fill="#fed7aa"/><circle cx="74" cy="30" r="7" fill="#fed7aa"/><ellipse cx="50" cy="56" rx="30" ry="25" fill="#fb923c"/><path d="M50 31 L50 40 M42 33 L44 39 M58 33 L56 39" stroke="#7c2d12" stroke-width="3.5" stroke-linecap="round"/><path d="M22 52 L31 53 M23 59 L31 58 M78 52 L69 53 M77 59 L69 58" stroke="#7c2d12" stroke-width="3" stroke-linecap="round"/><ellipse cx="50" cy="66" rx="14" ry="10" fill="#fff7ed"/><circle cx="38" cy="53" r="4" fill="#1f2937"/><circle cx="37" cy="51.5" r="1.4" fill="#fff"/><path d="M57 53 Q62 49 67 53" fill="none" stroke="#1f2937" stroke-width="3.2" stroke-linecap="round"/><ellipse cx="50" cy="62" rx="4" ry="2.8" fill="#7c2d12"/><path d="M44 68 Q50 73 56 68" fill="none" stroke="#7c2d12" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+      rabbit: `<svg viewBox="0 0 100 100" class="w-12 h-12 sm:w-14 sm:h-14"><g stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="36" cy="28" rx="9" ry="22" fill="#fff7ed" transform="rotate(-8 36 28)"/><ellipse cx="64" cy="28" rx="9" ry="22" fill="#fff7ed" transform="rotate(8 64 28)"/><ellipse cx="50" cy="60" rx="28" ry="24" fill="#fff7ed"/></g><ellipse cx="36" cy="28" rx="5" ry="15" fill="#fbcfe8" transform="rotate(-8 36 28)"/><ellipse cx="64" cy="28" rx="5" ry="15" fill="#fbcfe8" transform="rotate(8 64 28)"/><ellipse cx="50" cy="60" rx="27" ry="23" fill="#fffaf0"/><circle cx="39" cy="57" r="3.6" fill="#1f2937"/><circle cx="61" cy="57" r="3.6" fill="#1f2937"/><ellipse cx="30" cy="64" rx="5" ry="3" fill="#fda4af" opacity="0.6"/><ellipse cx="70" cy="64" rx="5" ry="3" fill="#fda4af" opacity="0.6"/><path d="M46 64 L54 64 L50 68 Z" fill="#f472b6"/><path d="M45 71 Q50 75 55 71" fill="none" stroke="#1f2937" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+      dragon: `<svg viewBox="0 0 100 100" class="w-12 h-12 sm:w-14 sm:h-14"><g stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M36 28 Q30 14 22 18 Q28 24 30 31 Z" fill="#fb7185"/><path d="M64 28 Q70 14 78 18 Q72 24 70 31 Z" fill="#fb7185"/><path d="M22 44 L14 38 L16 54 L23 58 Z" fill="#34d399"/><path d="M78 44 L86 38 L84 54 L77 58 Z" fill="#34d399"/><ellipse cx="50" cy="56" rx="30" ry="26" fill="#6ee7b7"/></g><path d="M36 28 Q30 14 22 18 Q28 24 30 31 Z" fill="#fb7185"/><path d="M64 28 Q70 14 78 18 Q72 24 70 31 Z" fill="#fb7185"/><ellipse cx="50" cy="56" rx="29" ry="25" fill="#86efac"/><circle cx="37" cy="53" r="9.5" fill="none" stroke="#374151" stroke-width="3"/><circle cx="63" cy="53" r="9.5" fill="none" stroke="#374151" stroke-width="3"/><line x1="46.5" y1="53" x2="53.5" y2="53" stroke="#374151" stroke-width="3"/><circle cx="37" cy="53" r="3.2" fill="#1f2937"/><circle cx="63" cy="53" r="3.2" fill="#1f2937"/><circle cx="44" cy="64" r="2" fill="#166534"/><circle cx="56" cy="64" r="2" fill="#166534"/><path d="M43 70 Q50 75 57 70" fill="none" stroke="#166534" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+      snake: `<svg viewBox="0 0 100 100" class="w-12 h-12 sm:w-14 sm:h-14"><g stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="50" cy="54" rx="28" ry="26" fill="#86efac"/></g><ellipse cx="50" cy="54" rx="27" ry="25" fill="#a3d977"/><ellipse cx="50" cy="64" rx="22" ry="14" fill="#d9f99d" opacity="0.65"/><circle cx="38" cy="52" r="3.8" fill="#1f2937"/><circle cx="62" cy="52" r="3.8" fill="#1f2937"/><circle cx="37" cy="50.5" r="1.2" fill="#fff"/><circle cx="61" cy="50.5" r="1.2" fill="#fff"/><ellipse cx="29" cy="59" rx="4.5" ry="2.6" fill="#fda4af" opacity="0.7"/><ellipse cx="71" cy="59" rx="4.5" ry="2.6" fill="#fda4af" opacity="0.7"/><path d="M44 63 Q50 67 56 63" fill="none" stroke="#166534" stroke-width="2.3" stroke-linecap="round"/><path d="M50 66 L50 73 L47 76 M50 73 L53 76" fill="none" stroke="#f43f5e" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+      horse: `<svg viewBox="0 0 100 100" class="w-12 h-12 sm:w-14 sm:h-14"><g stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M30 34 L22 14 L42 26 Z" fill="#92400e"/><path d="M70 34 L78 14 L58 26 Z" fill="#92400e"/><ellipse cx="50" cy="56" rx="26" ry="28" fill="#92400e"/></g><path d="M30 34 L23 16 L41 27 Z" fill="#a46949"/><path d="M70 34 L77 16 L59 27 Z" fill="#a46949"/><ellipse cx="50" cy="56" rx="25" ry="27" fill="#a46949"/><path d="M42 28 Q50 38 58 28 Q52 44 42 28 Z" fill="#5c3a21"/><ellipse cx="50" cy="68" rx="16" ry="12" fill="#e7c6a5"/><rect x="29" y="45" width="18" height="12" rx="4" fill="#111827"/><rect x="53" y="45" width="18" height="12" rx="4" fill="#111827"/><line x1="47" y1="50" x2="53" y2="50" stroke="#111827" stroke-width="3"/><line x1="33" y1="48" x2="37" y2="53" stroke="#fff" stroke-width="1.5" opacity="0.5"/><circle cx="44" cy="66" r="2.2" fill="#5c3a21"/><circle cx="56" cy="66" r="2.2" fill="#5c3a21"/><path d="M44 73 Q50 76 56 73" fill="none" stroke="#5c3a21" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+      goat: `<svg viewBox="0 0 100 100" class="w-12 h-12 sm:w-14 sm:h-14"><g stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M36 28 Q32 14 26 16 Q29 24 32 30 Z" fill="#d6d3d1"/><path d="M64 28 Q68 14 74 16 Q71 24 68 30 Z" fill="#d6d3d1"/><ellipse cx="19" cy="48" rx="10" ry="5.5" fill="#f5f5f4" transform="rotate(-15 19 48)"/><ellipse cx="81" cy="48" rx="10" ry="5.5" fill="#f5f5f4" transform="rotate(15 81 48)"/><ellipse cx="50" cy="56" rx="27" ry="25" fill="#fafaf9"/></g><path d="M36 28 Q32 14 26 16 Q29 24 32 30 Z" fill="#e7e5e4"/><path d="M64 28 Q68 14 74 16 Q71 24 68 30 Z" fill="#e7e5e4"/><ellipse cx="50" cy="56" rx="26" ry="24" fill="#fafaf9"/><circle cx="38" cy="54" r="3.6" fill="#1f2937"/><circle cx="62" cy="54" r="3.6" fill="#1f2937"/><ellipse cx="29" cy="61" rx="4.5" ry="2.8" fill="#fecdd3" opacity="0.75"/><ellipse cx="71" cy="61" rx="4.5" ry="2.8" fill="#fecdd3" opacity="0.75"/><ellipse cx="50" cy="67" rx="4" ry="5" fill="#57534e" opacity="0.85"/><ellipse cx="50" cy="68" rx="2.4" ry="3.2" fill="#fda4af"/></svg>`,
+      monkey: `<svg viewBox="0 0 100 100" class="w-12 h-12 sm:w-14 sm:h-14"><g stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><circle cx="20" cy="54" r="12" fill="#92400e"/><circle cx="80" cy="54" r="12" fill="#92400e"/><ellipse cx="50" cy="54" rx="28" ry="26" fill="#92400e"/></g><circle cx="20" cy="54" r="7" fill="#fde68a"/><circle cx="80" cy="54" r="7" fill="#fde68a"/><ellipse cx="50" cy="54" rx="27" ry="25" fill="#9a562d"/><path d="M50 38 C34 32 28 48 34 62 C38 72 62 72 66 62 C72 48 66 32 50 38 Z" fill="#f7d7b5"/><circle cx="39" cy="51" r="3.8" fill="#1f2937"/><circle cx="61" cy="51" r="3.8" fill="#1f2937"/><circle cx="38" cy="49.5" r="1.2" fill="#fff"/><circle cx="60" cy="49.5" r="1.2" fill="#fff"/><ellipse cx="32" cy="58" rx="4" ry="2.5" fill="#fda4af" opacity="0.7"/><ellipse cx="68" cy="58" rx="4" ry="2.5" fill="#fda4af" opacity="0.7"/><path d="M43 62 Q50 67 57 62" fill="none" stroke="#5c3a21" stroke-width="2.4" stroke-linecap="round"/><path d="M47 64 Q50 71 53 64" fill="#f43f5e"/></svg>`,
+      rooster: `<svg viewBox="0 0 100 100" class="w-12 h-12 sm:w-14 sm:h-14"><g stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M40 28 Q38 14 48 20 Q50 10 56 20 Q64 15 62 28 Z" fill="#ef4444"/><ellipse cx="50" cy="57" rx="27" ry="25" fill="#fde047"/></g><path d="M40 28 Q38 14 48 20 Q50 10 56 20 Q64 15 62 28 Z" fill="#ef4444"/><ellipse cx="50" cy="57" rx="26" ry="24" fill="#fef08a"/><line x1="33" y1="49" x2="45" y2="50" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/><line x1="55" y1="50" x2="67" y2="49" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/><circle cx="39" cy="54" r="2.8" fill="#1f2937"/><circle cx="61" cy="54" r="2.8" fill="#1f2937"/><path d="M44 60 L56 60 L50 69 Z" fill="#f97316"/><ellipse cx="30" cy="61" rx="4.5" ry="2.8" fill="#fda4af" opacity="0.7"/><ellipse cx="70" cy="61" rx="4.5" ry="2.8" fill="#fda4af" opacity="0.7"/></svg>`,
+      dog: `<svg viewBox="0 0 100 100" class="w-12 h-12 sm:w-14 sm:h-14"><g stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="22" cy="54" rx="11" ry="18" fill="#b45309" transform="rotate(16 22 54)"/><ellipse cx="78" cy="54" rx="11" ry="18" fill="#b45309" transform="rotate(-16 78 54)"/><ellipse cx="50" cy="54" rx="28" ry="25" fill="#d97706"/></g><ellipse cx="22" cy="54" rx="9" ry="16" fill="#9a562d" transform="rotate(16 22 54)"/><ellipse cx="78" cy="54" rx="9" ry="16" fill="#9a562d" transform="rotate(-16 78 54)"/><ellipse cx="50" cy="54" rx="27" ry="24" fill="#c68642"/><circle cx="38" cy="51" r="3.8" fill="#1f2937"/><circle cx="62" cy="51" r="3.8" fill="#1f2937"/><circle cx="37" cy="49.5" r="1.2" fill="#fff"/><circle cx="61" cy="49.5" r="1.2" fill="#fff"/><ellipse cx="50" cy="60" rx="5.5" ry="3.8" fill="#1f2937"/><path d="M46 66 Q50 75 54 66" fill="#fb7185"/><path d="M42 64 Q46 68 50 64 Q54 68 58 64" fill="none" stroke="#1f2937" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+      pig: `<svg viewBox="0 0 100 100" class="w-12 h-12 sm:w-14 sm:h-14"><g stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M22 40 L18 20 L38 30 Z" fill="#f9a8d4"/><path d="M78 40 L82 20 L62 30 Z" fill="#f9a8d4"/><ellipse cx="50" cy="56" rx="30" ry="25" fill="#fbcfe8"/></g><path d="M24 38 L21 22 L37 31 Z" fill="#f472b6"/><path d="M76 38 L79 22 L63 31 Z" fill="#f472b6"/><ellipse cx="50" cy="56" rx="29" ry="24" fill="#fbcfe8"/><path d="M34 52 Q39 47 44 52" fill="none" stroke="#1f2937" stroke-width="2.8" stroke-linecap="round"/><path d="M56 52 Q61 47 66 52" fill="none" stroke="#1f2937" stroke-width="2.8" stroke-linecap="round"/><ellipse cx="50" cy="61" rx="11" ry="8" fill="#f472b6"/><circle cx="46" cy="61" r="2.2" fill="#831843"/><circle cx="54" cy="61" r="2.2" fill="#831843"/><ellipse cx="29" cy="60" rx="4.5" ry="2.6" fill="#fb7185" opacity="0.6"/><ellipse cx="71" cy="60" rx="4.5" ry="2.6" fill="#fb7185" opacity="0.6"/></svg>`,
+      cat: `<svg viewBox="0 0 100 100" class="w-12 h-12 sm:w-14 sm:h-14"><g stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M24 42 L22 18 L44 30 Z" fill="#fb923c"/><path d="M76 42 L78 18 L56 30 Z" fill="#fb923c"/><ellipse cx="50" cy="56" rx="30" ry="25" fill="#fff7ed"/></g><path d="M26 40 L24 21 L42 31 Z" fill="#fb923c"/><path d="M74 40 L76 21 L58 31 Z" fill="#fb923c"/><ellipse cx="50" cy="56" rx="29" ry="24" fill="#fff7ed"/><path d="M24 48 Q38 30 50 40 Q62 30 76 48 Q66 36 50 44 Q34 36 24 48 Z" fill="#fdba74"/><circle cx="38" cy="54" r="3.6" fill="#1f2937"/><circle cx="62" cy="54" r="3.6" fill="#1f2937"/><ellipse cx="28" cy="62" rx="4.5" ry="2.6" fill="#fda4af" opacity="0.7"/><ellipse cx="72" cy="62" rx="4.5" ry="2.6" fill="#fda4af" opacity="0.7"/><path d="M47 61 L53 61 L50 64.5 Z" fill="#f472b6"/><path d="M43 66 Q47 70 50 66 Q53 70 57 66" fill="none" stroke="#1f2937" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+      buffalo: `<svg viewBox="0 0 100 100" class="w-12 h-12 sm:w-14 sm:h-14"><g stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M28 40 Q10 34 14 14 Q26 24 34 32 Z" fill="#cbd5e1"/><path d="M72 40 Q90 34 86 14 Q74 24 66 32 Z" fill="#cbd5e1"/><ellipse cx="18" cy="48" rx="9" ry="5" fill="#475569"/><ellipse cx="82" cy="48" rx="9" ry="5" fill="#475569"/><rect x="24" y="30" width="52" height="48" rx="22" fill="#475569"/></g><path d="M28 40 Q12 34 15 16 Q26 24 34 32 Z" fill="#cbd5e1"/><path d="M72 40 Q88 34 85 16 Q74 24 66 32 Z" fill="#cbd5e1"/><rect x="25" y="31" width="50" height="46" rx="21" fill="#64748b"/><ellipse cx="50" cy="64" rx="18" ry="12" fill="#94a3b8"/><circle cx="38" cy="50" r="3.6" fill="#0f172a"/><circle cx="62" cy="50" r="3.6" fill="#0f172a"/><circle cx="43" cy="64" r="2.6" fill="#1e293b"/><circle cx="57" cy="64" r="2.6" fill="#1e293b"/><circle cx="50" cy="70" r="5.5" fill="none" stroke="#facc15" stroke-width="2.8"/></svg>`
     };
 
-    yearInput.addEventListener('input', () => {
-      const yr = parseInt(yearInput.value, 10);
-      if (!Number.isNaN(yr) && yr > 1900) {
-        const idx = ((yr - 1900) % 12 + 12) % 12;
-        selectedAvatar = ZODIAC_CYCLE[idx];
-        renderAvatars();
-      }
-    });
+    const ZODIAC = [
+      { id: 'rat', da: 'Rotte', vi: 'Tý (Chuột)', en: 'Rat', extra: false },
+      { id: 'ox', da: 'Okse', vi: 'Sửu (Bò)', en: 'Ox', extra: false },
+      { id: 'tiger', da: 'Tiger', vi: 'Dần (Hổ)', en: 'Tiger', extra: false },
+      { id: 'rabbit', da: 'Kanin', vi: 'Mão (Thỏ)', en: 'Rabbit', extra: false },
+      { id: 'dragon', da: 'Drage', vi: 'Thìn (Rồng)', en: 'Dragon', extra: false },
+      { id: 'snake', da: 'Slange', vi: 'Tỵ (Rắn)', en: 'Snake', extra: false },
+      { id: 'horse', da: 'Hest', vi: 'Ngọ (Ngựa)', en: 'Horse', extra: false },
+      { id: 'goat', da: 'Ged', vi: 'Mùi (Dê)', en: 'Goat', extra: false },
+      { id: 'monkey', da: 'Abe', vi: 'Thân (Khỉ)', en: 'Monkey', extra: false },
+      { id: 'rooster', da: 'Hane', vi: 'Dậu (Gà)', en: 'Rooster', extra: false },
+      { id: 'dog', da: 'Hund', vi: 'Tuất (Chó)', en: 'Dog', extra: false },
+      { id: 'pig', da: 'Gris', vi: 'Hợi (Lợn)', en: 'Pig', extra: false },
+      { id: 'cat', da: 'Kat', vi: 'Mão (Mèo)', en: 'Cat', extra: true },
+      { id: 'buffalo', da: 'Vandbøffel', vi: 'Sửu (Trâu)', en: 'Water Buffalo', extra: true }
+    ];
 
-    document.getElementById('langSelect').onchange = (e) => {
-      currentLang = e.target.value;
-      const t = I18N[currentLang] || I18N.da;
-      document.getElementById('joinBtn').textContent = t.join;
-      document.getElementById('leaveBtn').textContent = t.leave;
-      document.getElementById('avatarLabel').textContent = t.avatarLabel;
-      document.getElementById('lobbyTitle').textContent = t.lobby;
-      document.getElementById('playersTitle').textContent = t.players;
-      roomInput.placeholder = t.roomPh;
-      nameInput.placeholder = t.namePh;
-      yearInput.placeholder = t.yearPh;
-      applyTheme(currentTheme);
-      renderAvatars();
-      renderPlayers();
+    const getZodiacByYear = (year) => ZODIAC[(((parseInt(year, 10) || 1981) - 4) % 12 + 12) % 12];
+    const getZodiacById = (id) => ZODIAC.find((z) => z.id === id) || ZODIAC[8];
+    const getZodiacSvg = (id, sizeClass = 'w-10 h-10') => (ZODIAC_SVGS[id] || ZODIAC_SVGS.monkey).replace(/class="[^"]*"/, `class="${sizeClass}"`);
+
+    const UI = {
+      da: { checkinTitle: 'Velkommen til SideQuest', checkinDesc: 'Indtast dit navn og fødselsår for at få dit stjernetegn-avatar og dine hemmelige missioner.', labelName: 'DIT NAVN', namePlaceholder: 'F.eks. Far...', labelYear: 'FØDSELSÅR', janFebNote: 'Født i jan/feb? Tjek evt. året før.', labelPickAvatar: 'VÆLG DIT STJERNETEGN', startBtn: 'Gå ind i lobbyen →', missionsCount: (n) => `${n} missioner`, minEvidence: 'Min. 3 blandede beviser', phaseLobby: 'LOBBY', phaseActive: 'LIVE', lobbyHeading: 'Lobbyen er åben', lobbySub: 'Ingen navne vises endnu! Byt op til 3 missioner inden nedtællingen rammer 00:00.', lobbyTimerSub: 'Start om', playersReady: (n) => `${n} klar`, yourMissions: 'Dine missioner', swapsLeft: (n) => `🔄 ${n} byt tilbage`, swapsLocked: '🔒 Missioner låst', btnSwap: 'Byt', btnComplete: 'Fuldført', btnCompleted: 'Klaret ✓', lockedUntilStart: 'Åbner når spillet starter', evidenceRequired: 'Tilføj bevis for at fuldføre', uploadPhoto: '📷 Tag / upload foto', changePhoto: '📷 Skift foto', witnessPlaceholder: 'Navn på vidne...', textPlaceholder: 'Skriv dit korte svar...', secretStatus: (r) => `🔒 Skjult navn indtil ≤ ${r} missioner tilbage`, revealedStatus: '✨ Dit navn er nu afsløret på scorelisten!', switchBtn: 'Skift', allDone: 'Stærkt gået! Alle missioner fuldført 🎉', navMissions: 'Missioner', navLb: 'Top 5', lbHeading: 'Top 5 Scoreliste', lbSub: (r) => `Navne afsløres når ≤ ${r} missioner mangler`, playersCount: (n) => `${n} spillere`, showAll: 'Vis alle', showTop5: 'Vis kun Top 5', secretPlayer: 'Hemmelig spiller', youTag: 'Dig', revealedTag: 'AFSLØRET', updatedAgo: (m) => m <= 0 ? 'Lige nu' : `${m} min siden`, modalDone: 'Fuldførte missioner & beviser', modalTodo: 'Manglende missioner', modalNoneDone: 'Ingen fuldførte endnu', modalNoneTodo: 'Ingen manglende — alle klaret! 🎉', witnessPrefix: 'Vidne', answerPrefix: 'Svar', adminHeading: 'Værts-kontrolpanel', adminSub: 'Styr tema, lobby-tid, missioner og afsløring', adminPhaseLobby: 'Spil-status: Lobby (venter)', adminPhaseActive: 'Spil-status: Spillet er i gang!', adminPhaseDesc: 'Start spillet med det samme eller nulstil nedtællingen', adminStartNow: 'Start nu!', adminResetLobby: 'Nulstil lobby', adminThemeLabel: 'Vælg tema (7 Wow-presets)', adminCountLabel: 'Antal missioner pr. spiller', adminTimerLabel: 'Lobby-nedtælling (minutter)', adminRevealLabel: 'Afslør navn når missioner tilbage ≤', adminSimBtn: '+ Simuler demo-fremgang', doneBtn: 'Færdig', evLabels: { photo: '📷 Foto', witness: '👥 Vidne', text: '✍️ Svar', none: 'Hurtig' }, toastSwapped: 'Mission byttet! (samme bevis-type)', toastNoMoreSwaps: 'Du har brugt alle 3 byt', toastNoAlt: 'Ingen flere alternativer af denne type', toastStarted: 'SideQuest er startet! Held og lykke 🎉', toastTheme: (n) => `Tema: ${n}`, toastSim: 'Demo-spillere opdateret!' },
+      vi: { checkinTitle: 'Chào mừng đến SideQuest', checkinDesc: 'Nhập tên và năm sinh để nhận avatar con giáp và các nhiệm vụ bí mật của bạn.', labelName: 'TÊN CỦA BẠN', namePlaceholder: 'VD: Minh...', labelYear: 'NĂM SINH', janFebNote: 'Sinh tháng 1/2? Hãy kiểm tra năm trước đó (Âm lịch).', labelPickAvatar: 'CHỌN CON GIÁP CỦA BẠN', startBtn: 'Vào phòng chờ →', missionsCount: (n) => `${n} nhiệm vụ`, minEvidence: 'Tối thiểu 3 bằng chứng', phaseLobby: 'CHỜ', phaseActive: 'LIVE', lobbyHeading: 'Phòng chờ đang mở', lobbySub: 'Tên chưa hiển thị! Bạn có thể đổi tối đa 3 nhiệm vụ trước khi đồng hồ về 00:00.', lobbyTimerSub: 'Bắt đầu sau', playersReady: (n) => `${n} sẵn sàng`, yourMissions: 'Nhiệm vụ của bạn', swapsLeft: (n) => `🔄 Còn ${n} lượt đổi`, swapsLocked: '🔒 Nhiệm vụ đã khóa', btnSwap: 'Đổi', btnComplete: 'Hoàn thành', btnCompleted: 'Xong ✓', lockedUntilStart: 'Mở khóa khi bắt đầu chơi', evidenceRequired: 'Thêm bằng chứng để hoàn thành', uploadPhoto: '📷 Chụp / tải ảnh', changePhoto: '📷 Đổi ảnh', witnessPlaceholder: 'Tên người làm chứng...', textPlaceholder: 'Nhập câu trả lời ngắn...', secretStatus: (r) => `🔒 Tên đang ẩn đến khi còn ≤ ${r} nhiệm vụ`, revealedStatus: '✨ Tên của bạn đã được tiết lộ trên bảng xếp hạng!', switchBtn: 'Đổi người', allDone: 'Tuyệt vời! Bạn đã hoàn thành tất cả 🎉', navMissions: 'Nhiệm vụ', navLb: 'Top 5', lbHeading: 'Bảng xếp hạng Top 5', lbSub: (r) => `Tên được tiết lộ khi còn ≤ ${r} nhiệm vụ`, playersCount: (n) => `${n} người chơi`, showAll: 'Xem tất cả', showTop5: 'Chỉ xem Top 5', secretPlayer: 'Người chơi bí mật', youTag: 'Bạn', revealedTag: 'ĐÃ LỘ TÊN', updatedAgo: (m) => m <= 0 ? 'Vừa xong' : `${m} phút trước`, modalDone: 'Nhiệm vụ & bằng chứng đã nộp', modalTodo: 'Nhiệm vụ còn thiếu', modalNoneDone: 'Chưa hoàn thành nhiệm vụ nào', modalNoneTodo: 'Không còn thiếu — đã xong hết! 🎉', witnessPrefix: 'Người làm chứng', answerPrefix: 'Trả lời', adminHeading: 'Bảng điều khiển chủ tiệc', adminSub: 'Chỉnh chủ đề, thời gian chờ, nhiệm vụ & luật lộ tên', adminPhaseLobby: 'Trạng thái: Đang ở phòng chờ', adminPhaseActive: 'Trạng thái: Trò chơi đang diễn ra!', adminPhaseDesc: 'Bắt đầu ngay hoặc đặt lại đồng hồ phòng chờ', adminStartNow: 'Bắt đầu ngay!', adminResetLobby: 'Đặt lại chờ', adminThemeLabel: 'Chọn chủ đề (7 hiệu ứng Wow)', adminCountLabel: 'Số nhiệm vụ mỗi người', adminTimerLabel: 'Thời gian phòng chờ (phút)', adminRevealLabel: 'Lộ tên khi còn lại ≤ nhiệm vụ', adminSimBtn: '+ Mô phỏng tiến độ', doneBtn: 'Xong', evLabels: { photo: '📷 Ảnh', witness: '👥 Làm chứng', text: '✍️ Trả lời', none: 'Nhanh' }, toastSwapped: 'Đã đổi nhiệm vụ (cùng loại bằng chứng)!', toastNoMoreSwaps: 'Bạn đã dùng hết 3 lượt đổi', toastNoAlt: 'Không còn nhiệm vụ thay thế cùng loại', toastStarted: 'SideQuest bắt đầu! Chúc vui vẻ 🎉', toastTheme: (n) => `Chủ đề: ${n}`, toastSim: 'Đã cập nhật người chơi mẫu!' },
+      en: { checkinTitle: 'Welcome to SideQuest', checkinDesc: 'Enter your name and birth year to get your zodiac avatar and secret missions.', labelName: 'YOUR NAME', namePlaceholder: 'e.g. Alex...', labelYear: 'BIRTH YEAR', janFebNote: 'Born in Jan/Feb? You may want to check the previous year.', labelPickAvatar: 'CHOOSE YOUR ZODIAC AVATAR', startBtn: 'Enter Lobby →', missionsCount: (n) => `${n} missions`, minEvidence: 'Min. 3 mixed proofs', phaseLobby: 'LOBBY', phaseActive: 'LIVE', lobbyHeading: 'Lobby is open', lobbySub: 'No names shown yet! Swap up to 3 missions before the countdown hits 00:00.', lobbyTimerSub: 'Starts in', playersReady: (n) => `${n} ready`, yourMissions: 'Your missions', swapsLeft: (n) => `🔄 ${n} swaps left`, swapsLocked: '🔒 Missions locked', btnSwap: 'Swap', btnComplete: 'Completed', btnCompleted: 'Done ✓', lockedUntilStart: 'Unlocks when game starts', evidenceRequired: 'Attach proof to complete', uploadPhoto: '📷 Take / upload photo', changePhoto: '📷 Change photo', witnessPlaceholder: 'Witness name...', textPlaceholder: 'Type your short answer...', secretStatus: (r) => `🔒 Your name is hidden until ≤ ${r} left`, revealedStatus: '✨ Your name is now revealed on the leaderboard!', switchBtn: 'Switch', allDone: 'Awesome! All missions completed 🎉', navMissions: 'Missions', navLb: 'Top 5', lbHeading: 'Top 5 Leaderboard', lbSub: (r) => `Names reveal when ≤ ${r} missions remain`, playersCount: (n) => `${n} players`, showAll: 'Show all', showTop5: 'Show Top 5 only', secretPlayer: 'Secret player', youTag: 'You', revealedTag: 'REVEALED', updatedAgo: (m) => m <= 0 ? 'Just now' : `${m}m ago`, modalDone: 'Completed missions & proof', modalTodo: 'Remaining missions', modalNoneDone: 'None completed yet', modalNoneTodo: 'None remaining — all done! 🎉', witnessPrefix: 'Witness', answerPrefix: 'Answer', adminHeading: 'Host Control Panel', adminSub: 'Control theme, lobby timer, missions & reveal rule', adminPhaseLobby: 'Status: Lobby (waiting)', adminPhaseActive: 'Status: Game is live!', adminPhaseDesc: 'Start right away or reset the lobby timer', adminStartNow: 'Start now!', adminResetLobby: 'Reset lobby', adminThemeLabel: 'Choose theme (7 Wow presets)', adminCountLabel: 'Missions per player', adminTimerLabel: 'Lobby countdown (minutes)', adminRevealLabel: 'Reveal name when remaining ≤', adminSimBtn: '+ Simulate demo progress', doneBtn: 'Done', evLabels: { photo: '📷 Photo', witness: '👥 Witness', text: '✍️ Answer', none: 'Quick' }, toastSwapped: 'Mission swapped (same proof type)!', toastNoMoreSwaps: 'You used all 3 swaps', toastNoAlt: 'No more alternatives of this proof type', toastStarted: 'SideQuest is live! Have fun 🎉', toastTheme: (n) => `Theme: ${n}`, toastSim: 'Demo players updated!' }
     };
 
-    function renderSecret() {
-      const el = document.getElementById('secretText');
-      el.textContent = missionsLeft <= 3
-        ? `Hemmelig identitet afsløret! (${missionsLeft} missioner tilbage)`
-        : `Hemmelig identitet: skjult indtil ≤ 3 missioner tilbage (${missionsLeft} tilbage).`;
+    const THEMES = {
+      silver: { id: 'silver', monogram: 'AK', label: { da: 'Sølvbryllup', vi: 'Kỷ niệm 25 năm', en: 'Silver Wedding' }, particleColor: 'rgba(197, 155, 56, 0.42)', vars: { '--bg-base': '#fcfbf7', '--bg-grad-1': '#fcfbf7', '--bg-grad-2': '#f5f0e6', '--bg-grad-3': '#ece5d5', '--bg-card': 'rgba(255, 255, 255, 0.88)', '--bg-elevated': 'rgba(197, 155, 56, 0.08)', '--text-primary': '#1e1b18', '--text-secondary': '#5e584e', '--text-muted': '#7a7368', '--accent': '#c59b38', '--accent-2': '#9e7621', '--accent-soft': 'rgba(197, 155, 56, 0.16)', '--accent-glow': 'rgba(197, 155, 56, 0.42)', '--accent-text': '#ffffff', '--border': 'rgba(169, 174, 182, 0.48)', '--success': '#15803d', '--success-soft': 'rgba(21, 128, 61, 0.12)', '--badge-bg': 'rgba(169, 174, 182, 0.22)', '--shadow-card': '0 14px 36px rgba(30, 27, 24, 0.08)' }, missions: [ { id: 'sw_p1', ev: 'photo', da: 'Tag en selfie med en gæst, der var med for 25 år siden.', vi: 'Chụp selfie với một vị khách từng dự đám cưới 25 năm trước.', en: 'Take a selfie with a guest who attended 25 years ago.' }, { id: 'sw_p2', ev: 'photo', da: 'Tag et billede med en gæst, der bærer sølv eller guld.', vi: 'Chụp ảnh cùng một vị khách đang mặc đồ màu bạc hoặc vàng.', en: 'Take a photo with a guest wearing silver or gold.' }, { id: 'sw_p3', ev: 'photo', da: 'Tag et skål-billede med mindst 2 andre ved et andet bord.', vi: 'Chụp ảnh cụng ly cùng ít nhất 2 người ở bàn khác.', en: 'Take a toast photo with at least 2 people from another table.' }, { id: 'sw_p4', ev: 'photo', da: 'Tag et billede af aftenens flotteste bordpynt sammen med en ny ven.', vi: 'Chụp ảnh cùng hoa bàn tiệc đẹp nhất với một người bạn mới.', en: 'Snap a photo with your favorite table decoration and a new friend.' }, { id: 'sw_w1', ev: 'witness', da: 'Skål med en fra den anden side af familien og sig "tillykke".', vi: 'Cụng ly với một người ở phía gia đình bên kia và nói lời chúc mừng.', en: 'Toast someone from the other side of the family and congratulate them.' }, { id: 'sw_w2', ev: 'witness', da: 'Få en anden gæst til at grine uden at fortælle en joke.', vi: 'Làm một vị khách khác cười mà không kể chuyện cười.', en: 'Make another guest laugh without telling a joke.' }, { id: 'sw_w3', ev: 'witness', da: 'Giv en oprigtig kompliment til en gæst, du ikke kendte i forvejen.', vi: 'Gửi lời khen chân thành tới một vị khách mới quen.', en: 'Give a genuine compliment to someone you just met.' }, { id: 'sw_w4', ev: 'witness', da: 'Lav et hurtigt "high-five" med en gæst på tværs af generationer.', vi: 'Đập tay (high-five) vui vẻ với một vị khách khác thế hệ.', en: 'Share a friendly high-five with a guest from another generation.' }, { id: 'sw_t1', ev: 'text', da: 'Find en gæsts bedste råd til de næste 25 år.', vi: 'Hỏi một vị khách lời khuyên hay nhất cho 25 năm tiếp theo.', en: 'Ask a guest for their best advice for the next 25 years.' }, { id: 'sw_t2', ev: 'text', da: 'Lær et nyt ord på dansk, vietnamesisk eller engelsk fra en gæst.', vi: 'Học một từ mới bằng tiếng Đan Mạch, Việt hoặc Anh từ một vị khách.', en: 'Learn one new word in Danish, Vietnamese, or English from a guest.' }, { id: 'sw_t3', ev: 'text', da: 'Find ud af, hvor en ny bekendt sidst var på rejse.', vi: 'Hỏi xem người mới quen gần đây nhất đã đi du lịch ở đâu.', en: 'Find out where someone you just met last traveled.' }, { id: 'sw_t4', ev: 'text', da: 'Notér et kort, varmt ønske til sølvbrudeparrets næste kapitel.', vi: 'Ghi lại một lời chúc ngắn ấm áp cho chặng đường sắp tới của cặp đôi.', en: 'Write down one warm wish for the couple’s next chapter.' }, { id: 'sw_n1', ev: 'none', da: 'Find en gæst, der har fødselsdag i samme måned som dig.', vi: 'Tìm một vị khách có cùng tháng sinh với bạn.', en: 'Find a guest who shares the same birth month as you.' }, { id: 'sw_n2', ev: 'none', da: 'Del dit bedste minde om parret med en ved bordet.', vi: 'Chia sẻ kỷ niệm đẹp nhất của bạn về cặp đôi với người ngồi cạnh.', en: 'Share your favorite memory of the couple with someone at your table.' }, { id: 'sw_n3', ev: 'none', da: 'Spørg en gæst, hvad deres yndlingsret til festen er.', vi: 'Hỏi một vị khách món ăn yêu thích nhất của họ trong bữa tiệc.', en: 'Ask a guest what their favorite dish of the evening is.' }, { id: 'sw_n4', ev: 'none', da: 'Byd en ny gæst ved buffeten eller baren på et smil.', vi: 'Mỉm cười chào một vị khách khi đi lấy đồ ăn hoặc đồ uống.', en: 'Greet a fellow guest with a big smile near the drinks or buffet.' } ] },
+      wedding: { id: 'wedding', monogram: '💍', label: { da: 'Bryllup', vi: 'Đám cưới', en: 'Wedding' }, particleColor: 'rgba(244, 180, 190, 0.55)', vars: { '--bg-base': '#1a0b12', '--bg-grad-1': '#2d111d', '--bg-grad-2': '#421828', '--bg-grad-3': '#1f0d15', '--bg-card': 'rgba(48, 19, 31, 0.72)', '--text-primary': '#fdf2f4', '--text-secondary': '#e5c6ce', '--text-muted': '#b88f9a', '--accent': '#f2b8a2', '--accent-2': '#fde68a', '--accent-soft': 'rgba(242, 184, 162, 0.18)', '--accent-glow': 'rgba(242, 184, 162, 0.45)', '--accent-text': '#1a0b12', '--border': 'rgba(242, 184, 162, 0.25)', '--success': '#4ade80', '--success-soft': 'rgba(74, 222, 128, 0.16)', '--badge-bg': 'rgba(255,255,255,0.12)', '--shadow-card': '0 14px 36px rgba(0,0,0,0.4)' }, missions: [ { id: 'wd_p1', ev: 'photo', da: 'Tag en selfie med en, der kender parret fra barndommen.', vi: 'Chụp selfie với người quen cặp đôi từ nhỏ.', en: 'Take a selfie with someone who knows the couple from childhood.' }, { id: 'wd_p2', ev: 'photo', da: 'Tag et billede af aftenens flotteste buket med en ven.', vi: 'Chụp ảnh cùng bó hoa đẹp nhất với một người bạn.', en: 'Snap a photo with a friend next to a floral arrangement.' }, { id: 'wd_p3', ev: 'photo', da: 'Tag en venlig gruppe-selfie med 2 gæster fra et andet bord.', vi: 'Chụp selfie nhóm cùng 2 vị khách ở bàn khác.', en: 'Take a friendly selfie with 2 guests from another table.' }, { id: 'wd_w1', ev: 'witness', da: 'Skål med en gæst, der har rejst langt for at være her.', vi: 'Cụng ly với vị khách đã đi xa để tới dự đám cưới.', en: 'Toast a guest who traveled far to celebrate today.' }, { id: 'wd_w2', ev: 'witness', da: 'Giv en oprigtig kompliment til en fremmed gæst.', vi: 'Khen ngợi chân thành một vị khách bạn mới gặp.', en: 'Give a genuine compliment to a guest you just met.' }, { id: 'wd_w3', ev: 'witness', da: 'Hils pænt på en fra det modsatte bord.', vi: 'Chủ động làm quen với một người ở bàn đối diện.', en: 'Introduce yourself warmly to someone at the opposite table.' }, { id: 'wd_t1', ev: 'text', da: 'Spørg en gæst om deres bedste kærlighedsråd.', vi: 'Hỏi một vị khách lời khuyên tình yêu hay nhất.', en: 'Ask a guest for their best love or marriage advice.' }, { id: 'wd_t2', ev: 'text', da: 'Hvilken sang vil få en anden gæst ud på dansegulvet?', vi: 'Bài hát nào sẽ khiến một vị khách khác ra sàn nhảy?', en: 'Ask which song will get another guest onto the dance floor.' }, { id: 'wd_t3', ev: 'text', da: 'Hvordan mødte din sidemand brudeparret?', vi: 'Người ngồi cạnh bạn đã quen cô dâu chú rể thế nào?', en: 'How did the person next to you meet the couple?' }, { id: 'wd_n1', ev: 'none', da: 'Find en gæst med samme yndlingsfarve som dig.', vi: 'Tìm một vị khách có cùng màu sắc yêu thích với bạn.', en: 'Find a guest with the same favorite color as you.' }, { id: 'wd_n2', ev: 'none', da: 'Del et varmt ønske for parrets bryllupsrejse.', vi: 'Chia sẻ một lời chúc cho tuần trăng mật của cặp đôi.', en: 'Share a warm wish for the couple’s honeymoon.' }, { id: 'wd_n3', ev: 'none', da: 'Fortæl en ved bordet om det smukkeste øjeblik i dag.', vi: 'Kể cho người ngồi cạnh khoảnh khắc đẹp nhất hôm nay.', en: 'Tell someone your favorite moment of the day so far.' } ] },
+      christmas: { id: 'christmas', monogram: '🎄', label: { da: 'Julefrokost', vi: 'Tiệc Giáng sinh', en: 'Christmas Party' }, particleColor: 'rgba(255, 255, 255, 0.7)', vars: { '--bg-base': '#061710', '--bg-grad-1': '#0c291c', '--bg-grad-2': '#15402c', '--bg-grad-3': '#091f15', '--bg-card': 'rgba(13, 41, 29, 0.76)', '--text-primary': '#f0fdf4', '--text-secondary': '#bbf7d0', '--text-muted': '#86efac', '--accent': '#f59e0b', '--accent-2': '#f43f5e', '--accent-soft': 'rgba(245, 158, 11, 0.18)', '--accent-glow': 'rgba(245, 158, 11, 0.45)', '--accent-text': '#061710', '--border': 'rgba(245, 158, 11, 0.28)', '--success': '#4ade80', '--success-soft': 'rgba(74, 222, 128, 0.16)', '--badge-bg': 'rgba(255,255,255,0.12)', '--shadow-card': '0 14px 36px rgba(0,0,0,0.4)' }, missions: [ { id: 'ch_p1', ev: 'photo', da: 'Tag en selfie med en, der har noget rødt eller festligt på.', vi: 'Chụp selfie với ai đó đang mặc đồ màu đỏ hoặc Giáng sinh.', en: 'Take a selfie with someone wearing red or something festive.' }, { id: 'ch_p2', ev: 'photo', da: 'Tag et billede ved juletræet eller julepynten.', vi: 'Chụp ảnh bên cạnh cây thông hoặc đồ trang trí Giáng sinh.', en: 'Take a photo next to the Christmas tree or decorations.' }, { id: 'ch_p3', ev: 'photo', da: 'Tag et skål-billede med mindst 3 glas.', vi: 'Chụp ảnh cụng ly với ít nhất 3 chiếc cốc.', en: 'Take a festive toast photo with at least 3 glasses.' }, { id: 'ch_w1', ev: 'witness', da: 'Sig "Glædelig jul!" på et nyt sprog til en ved bordet.', vi: 'Chúc Giáng sinh bằng một ngôn ngữ mới với người cùng bàn.', en: 'Say "Merry Christmas" in another language to someone here.' }, { id: 'ch_w2', ev: 'witness', da: 'Giv en jule-high-five til 3 forskellige personer.', vi: 'Đập tay (high-five) kiểu Giáng sinh với 3 người khác nhau.', en: 'Give a festive high-five to 3 different people.' }, { id: 'ch_w3', ev: 'witness', da: 'Syng én linje af en julesang sammen med en ven.', vi: 'Hát 1 câu nhạc Giáng sinh cùng một người bạn.', en: 'Sing one line of a holiday song with a friend.' }, { id: 'ch_t1', ev: 'text', da: 'Hvad er din samtalepartners favorit-julemad?', vi: 'Món ăn Giáng sinh yêu thích nhất của người đối diện là gì?', en: 'What is another guest’s favorite holiday dish?' }, { id: 'ch_t2', ev: 'text', da: 'Notér én god oplevelse fra året, der er gået.', vi: 'Ghi lại một kỷ niệm đẹp trong năm vừa qua.', en: 'Write down one favorite memory from this past year.' }, { id: 'ch_t3', ev: 'text', da: 'Skriv et sjovt nytårsforsæt fra en anden gæst.', vi: 'Ghi lại một mục tiêu năm mới vui vẻ của người khác.', en: 'Note down one fun New Year’s resolution from a guest.' }, { id: 'ch_n1', ev: 'none', da: 'Find en, der allerede har købt alle julegaverne.', vi: 'Tìm ai đó đã mua xong tất cả quà Giáng sinh.', en: 'Find someone who already finished their holiday shopping.' }, { id: 'ch_n2', ev: 'none', da: 'Skål med personen overfor dig.', vi: 'Cụng ly với người ngồi đối diện bạn.', en: 'Clink glasses with the person across from you.' }, { id: 'ch_n3', ev: 'none', da: 'Fortæl en ved bordet din yndlings-julefilm.', vi: 'Kể cho người ngồi cạnh bộ phim Giáng sinh yêu thích.', en: 'Tell someone your favorite holiday movie.' } ] },
+      company: { id: 'company', monogram: 'CO', label: { da: 'Firmafest', vi: 'Tiệc công ty', en: 'Company Party' }, particleColor: 'rgba(56, 189, 248, 0.55)', vars: { '--bg-base': '#070b14', '--bg-grad-1': '#0f172a', '--bg-grad-2': '#172554', '--bg-grad-3': '#0a0f1c', '--bg-card': 'rgba(15, 23, 42, 0.78)', '--text-primary': '#f8fafc', '--text-secondary': '#cbd5e1', '--text-muted': '#94a3b8', '--accent': '#38bdf8', '--accent-2': '#818cf8', '--accent-soft': 'rgba(56, 189, 248, 0.16)', '--accent-glow': 'rgba(56, 189, 248, 0.45)', '--accent-text': '#070b14', '--border': 'rgba(56, 189, 248, 0.28)', '--success': '#4ade80', '--success-soft': 'rgba(74, 222, 128, 0.16)', '--badge-bg': 'rgba(255,255,255,0.12)', '--shadow-card': '0 14px 36px rgba(0,0,0,0.4)' }, missions: [ { id: 'co_p1', ev: 'photo', da: 'Tag en selfie med en kollega fra en anden afdeling.', vi: 'Chụp selfie với một đồng nghiệp ở phòng ban khác.', en: 'Take a selfie with a colleague from another department.' }, { id: 'co_p2', ev: 'photo', da: 'Tag et sjovt "team-pose" billede med 2 kolleger.', vi: 'Chụp kiểu tạo dáng đồng đội vui vẻ cùng 2 đồng nghiệp.', en: 'Snap a fun team-pose photo with 2 colleagues.' }, { id: 'co_p3', ev: 'photo', da: 'Tag et skål-billede ved bordet (ingen snak om møder!).', vi: 'Chụp ảnh cụng ly cùng bàn (không nhắc chuyện họp hành!).', en: 'Take a table toast photo (no meeting talk allowed!).' }, { id: 'co_w1', ev: 'witness', da: 'Sig "tak for hjælpen i år" til en kollega, der fortjener det.', vi: 'Gửi lời cảm ơn tới một đồng nghiệp đã hỗ trợ bạn năm qua.', en: 'Give a genuine shout-out to a colleague who helped you this year.' }, { id: 'co_w2', ev: 'witness', da: 'Byd en ny kollega velkommen med et high-five.', vi: 'Chào đón một đồng nghiệp mới bằng cái đập tay vui vẻ.', en: 'Welcome a newer colleague with a friendly high-five.' }, { id: 'co_w3', ev: 'witness', da: 'Snak i 2 min med en kollega uden at nævne arbejde.', vi: 'Trò chuyện 2 phút với đồng nghiệp không nhắc về công việc.', en: 'Chat for 2 minutes with a colleague about zero work topics.' }, { id: 'co_t1', ev: 'text', da: 'Find en kollegas uventede hobby eller skjulte talent.', vi: 'Khám phá một sở thích bất ngờ hoặc tài lẻ của đồng nghiệp.', en: 'Discover a colleague’s unexpected hobby or hidden talent.' }, { id: 'co_t2', ev: 'text', da: 'Hvad er en kollegas bedste kaffe- eller frokostspot?', vi: 'Quán cà phê hoặc ăn trưa ngon nhất theo gợi ý đồng nghiệp?', en: 'Ask a colleague for their best coffee or lunch spot.' }, { id: 'co_t3', ev: 'text', da: 'Skriv et hurtigt højdepunkt fra arbejdsåret.', vi: 'Ghi lại một khoảnh khắc đáng nhớ tại công ty năm nay.', en: 'Note one highlight from the company year.' }, { id: 'co_n1', ev: 'none', da: 'Find ud af, hvem ved bordet der har været her længst.', vi: 'Tìm xem ai ở bàn đã làm việc lâu nhất tại công ty.', en: 'Find out who at your table has been here the longest.' }, { id: 'co_n2', ev: 'none', da: 'Del en sjov weekend-plan med sidemanden.', vi: 'Chia sẻ một kế hoạch cuối tuần vui vẻ với người ngồi cạnh.', en: 'Share a fun weekend plan with your neighbor.' }, { id: 'co_n3', ev: 'none', da: 'Giv aftenens bedste smil til en leder eller teamkollega.', vi: 'Tặng một nụ cười thật tươi cho đồng nghiệp cùng nhóm.', en: 'Flash a big smile to a teammate across the room.' } ] },
+      graduation: { id: 'graduation', monogram: '26', label: { da: 'Studenterfest', vi: 'Tiệc tốt nghiệp', en: 'Graduation' }, particleColor: 'rgba(232, 121, 249, 0.55)', vars: { '--bg-base': '#090b24', '--bg-grad-1': '#12194f', '--bg-grad-2': '#2e1065', '--bg-grad-3': '#0c1238', '--bg-card': 'rgba(18, 25, 79, 0.72)', '--text-primary': '#faf5ff', '--text-secondary': '#e9d5ff', '--text-muted': '#c084fc', '--accent': '#e879f9', '--accent-2': '#facc15', '--accent-soft': 'rgba(232, 121, 249, 0.18)', '--accent-glow': 'rgba(232, 121, 249, 0.45)', '--accent-text': '#090b24', '--border': 'rgba(232, 121, 249, 0.28)', '--success': '#4ade80', '--success-soft': 'rgba(74, 222, 128, 0.16)', '--badge-bg': 'rgba(255,255,255,0.12)', '--shadow-card': '0 14px 36px rgba(0,0,0,0.4)' }, missions: [ { id: 'gr_p1', ev: 'photo', da: 'Tag en selfie med en, der har studenterhue på.', vi: 'Chụp selfie với ai đó đang đội mũ tốt nghiệp.', en: 'Take a selfie with someone wearing a graduation cap.' }, { id: 'gr_p2', ev: 'photo', da: 'Lav aftenens mest energiske jubel-pose på et foto.', vi: 'Chụp ảnh kiểu ăn mừng tràn đầy năng lượng nhất.', en: 'Capture your most energetic celebration pose.' }, { id: 'gr_p3', ev: 'photo', da: 'Tag et billede af et skål-øjeblik med mindst 3 glas.', vi: 'Chụp khoảnh khắc cụng ly có ít nhất 3 chiếc cốc.', en: 'Take a photo of a toast with at least 3 glasses.' }, { id: 'gr_w1', ev: 'witness', da: 'Skål med en fra et andet bord for det næste kapitel!', vi: 'Cụng ly với người bàn khác chúc mừng chặng đường mới!', en: 'Toast someone at another table to the next chapter!' }, { id: 'gr_w2', ev: 'witness', da: 'Giv et dobbelt high-five til en ny ven.', vi: 'Đập tay bằng cả hai tay với một người bạn mới.', en: 'Give a double high-five to a new friend.' }, { id: 'gr_w3', ev: 'witness', da: 'Råb et hurtigt "tillykke!" sammen med en sidemand.', vi: 'Cùng người ngồi cạnh hô vang một tiếng chúc mừng!', en: 'Cheer a quick congratulations with your neighbor.' }, { id: 'gr_t1', ev: 'text', da: 'Hvad er en gæsts bedste råd til livet efter skolen?', vi: 'Lời khuyên hay nhất cho cuộc sống sau khi tốt nghiệp?', en: 'Ask for the best advice for life after graduation.' }, { id: 'gr_t2', ev: 'text', da: 'Hvor går drømmerejsen hen for en anden gæst?', vi: 'Chuyến du lịch mơ ước tiếp theo của một vị khách khác?', en: 'What is another guest’s dream travel destination?' }, { id: 'gr_t3', ev: 'text', da: 'Nævn én ting, du glæder dig allermest til nu.', vi: 'Một điều bạn mong chờ nhất ngay lúc này là gì?', en: 'Name one thing you are most excited about next.' }, { id: 'gr_n1', ev: 'none', da: 'Del et sjovt minde fra skoletiden.', vi: 'Kể một kỷ niệm hài hước thời đi học.', en: 'Share a funny memory from school.' }, { id: 'gr_n2', ev: 'none', da: 'Find en gæst, der læste noget lignende.', vi: 'Tìm một vị khách từng học ngành tương tự.', en: 'Find someone who studied something similar.' }, { id: 'gr_n3', ev: 'none', da: 'Ønsk studenten alt det bedste i 2026.', vi: 'Gửi lời chúc tốt đẹp nhất tới nhân vật chính.', en: 'Wish the graduate the very best ahead.' } ] },
+      party: { id: 'party', monogram: '★', label: { da: 'Alm. fest', vi: 'Tiệc thường', en: 'General Party' }, particleColor: 'rgba(34, 211, 238, 0.55)', vars: { '--bg-base': '#0d071e', '--bg-grad-1': '#1e1042', '--bg-grad-2': '#3b0764', '--bg-grad-3': '#0f2942', '--bg-card': 'rgba(30, 16, 66, 0.72)', '--text-primary': '#f5f3ff', '--text-secondary': '#c4b5fd', '--text-muted': '#a78bfa', '--accent': '#22d3ee', '--accent-2': '#f472b6', '--accent-soft': 'rgba(34, 211, 238, 0.18)', '--accent-glow': 'rgba(34, 211, 238, 0.45)', '--accent-text': '#0d071e', '--border': 'rgba(34, 211, 238, 0.28)', '--success': '#4ade80', '--success-soft': 'rgba(74, 222, 128, 0.16)', '--badge-bg': 'rgba(255,255,255,0.12)', '--shadow-card': '0 14px 36px rgba(0,0,0,0.4)' }, missions: [ { id: 'pt_p1', ev: 'photo', da: 'Tag en sjov selfie med en ny ven fra festen.', vi: 'Chụp ảnh selfie thật vui với một người bạn mới.', en: 'Take a fun selfie with a new friend from the party.' }, { id: 'pt_p2', ev: 'photo', da: 'Tag et billede af to personer, der giver high-five.', vi: 'Chụp ảnh hai người đang đập tay (high-five) nhau.', en: 'Snap a photo of two people giving a high-five.' }, { id: 'pt_p3', ev: 'photo', da: 'Tag et billede af aftenens fedeste drink eller snack.', vi: 'Chụp ảnh đồ uống hoặc món ăn ngon nhất tối nay.', en: 'Take a photo of the coolest drink or snack tonight.' }, { id: 'pt_w1', ev: 'witness', da: 'Skål med en gæst, du ikke har talt med før i aften.', vi: 'Cụng ly với một người bạn chưa trò chuyện tối nay.', en: 'Toast someone you haven’t spoken with yet tonight.' }, { id: 'pt_w2', ev: 'witness', da: 'Lær én ny dansetrin eller pose fra en anden gæst.', vi: 'Học một động tác nhảy hoặc tạo dáng mới từ ai đó.', en: 'Learn one new dance move or pose from another guest.' }, { id: 'pt_w3', ev: 'witness', da: 'Spil en lynhurtig "2 truths, 1 lie" med en ven.', vi: 'Chơi nhanh trò "2 sự thật, 1 lời nói dối" với một bạn.', en: 'Play a quick "2 truths, 1 lie" with someone here.' }, { id: 'pt_t1', ev: 'text', da: 'Få den fedeste sang-anbefaling fra en gæst.', vi: 'Xin gợi ý một bài hát cực hay từ một vị khách.', en: 'Get the best song recommendation from another guest.' }, { id: 'pt_t2', ev: 'text', da: 'Spørg en om deres bedste rejse- eller koncertoplevelse.', vi: 'Hỏi về chuyến đi hoặc concert đáng nhớ nhất của ai đó.', en: 'Ask someone about their best travel or concert memory.' }, { id: 'pt_t3', ev: 'text', da: 'Hvad har været det bedste ved festen indtil nu?', vi: 'Điều tuyệt nhất ở buổi tiệc đến giờ là gì?', en: 'What has been the best part of the party so far?' }, { id: 'pt_n1', ev: 'none', da: 'Find en, der deler samme favorit-mad som dig.', vi: 'Tìm người có cùng món ăn yêu thích với bạn.', en: 'Find someone who loves the same food as you.' }, { id: 'pt_n2', ev: 'none', da: 'Ønsk sidemanden en fantastisk aften.', vi: 'Chúc người bên cạnh một buổi tối thật tuyệt.', en: 'Wish the person next to you an amazing night.' }, { id: 'pt_n3', ev: 'none', da: 'Find ud af, hvem der kender værten længst.', vi: 'Tìm xem ai quen chủ tiệc lâu nhất.', en: 'Find out who has known the host the longest.' } ] },
+      anniversary: { id: 'anniversary', monogram: '✦', label: { da: 'Jubilæum', vi: 'Lễ kỷ niệm', en: 'Anniversary' }, particleColor: 'rgba(217, 119, 6, 0.55)', vars: { '--bg-base': '#0d0a08', '--bg-grad-1': '#1c1612', '--bg-grad-2': '#2b1e14', '--bg-grad-3': '#120e0b', '--bg-card': 'rgba(28, 22, 18, 0.8)', '--text-primary': '#fef3c7', '--text-secondary': '#fde68a', '--text-muted': '#d6b47c', '--accent': '#d97706', '--accent-2': '#fde68a', '--accent-soft': 'rgba(217, 119, 6, 0.18)', '--accent-glow': 'rgba(217, 119, 6, 0.45)', '--accent-text': '#0d0a08', '--border': 'rgba(217, 119, 6, 0.3)', '--success': '#4ade80', '--success-soft': 'rgba(74, 222, 128, 0.16)', '--badge-bg': 'rgba(255,255,255,0.12)', '--shadow-card': '0 14px 36px rgba(0,0,0,0.4)' }, missions: [ { id: 'an_p1', ev: 'photo', da: 'Tag en selfie med en, du ikke har set i lang tid.', vi: 'Chụp selfie với một người lâu ngày mới gặp lại.', en: 'Take a selfie with someone you haven’t seen in a long time.' }, { id: 'an_p2', ev: 'photo', da: 'Tag et billede af aftenens mest smilende gruppe.', vi: 'Chụp ảnh nhóm khách cười tươi nhất tối nay.', en: 'Snap a photo of the happiest-smiling group tonight.' }, { id: 'an_p3', ev: 'photo', da: 'Tag et billede af et skål-øjeblik med en ny bekendt.', vi: 'Chụp khoảnh khắc cụng ly với một người mới quen.', en: 'Take a toast photo with someone you just met.' }, { id: 'an_w1', ev: 'witness', da: 'Skål med en gæst, der har været med i mange år.', vi: 'Cụng ly với một vị khách đã đồng hành qua nhiều năm.', en: 'Toast a guest who has been part of the journey for years.' }, { id: 'an_w2', ev: 'witness', da: 'Hold en lyn-tale på maks. 10 sekunder ved bordet.', vi: 'Chúc mừng ngắn gọn trong vòng 10 giây tại bàn tiệc.', en: 'Give a warm 10-second mini-toast at your table.' }, { id: 'an_w3', ev: 'witness', da: 'Mød en ny gæst og hør deres forbindelse til dagen.', vi: 'Làm quen một vị khách mới và nghe câu chuyện của họ.', en: 'Meet someone new and hear their connection to today.' }, { id: 'an_t1', ev: 'text', da: 'Hvilken milepæl husker en anden gæst bedst?', vi: 'Cột mốc nào mà một vị khách khác nhớ nhất?', en: 'Which milestone does another guest remember most fondly?' }, { id: 'an_t2', ev: 'text', da: 'Nævn én god ting, der ikke har ændret sig.', vi: 'Một điều tốt đẹp không hề thay đổi qua năm tháng?', en: 'Name one great thing that hasn’t changed over the years.' }, { id: 'an_t3', ev: 'text', da: 'Skriv et godt ønske for de kommende år.', vi: 'Viết một lời chúc tốt đẹp cho những năm tiếp theo.', en: 'Write down one wish for the years ahead.' }, { id: 'an_n1', ev: 'none', da: 'Del et særligt minde om dagens hovedperson(er).', vi: 'Chia sẻ một kỷ niệm đặc biệt về nhân vật chính.', en: 'Share a special memory about the honoree(s).' }, { id: 'an_n2', ev: 'none', da: 'Find ud af, hvem der er bedst til at huske gamle datoer.', vi: 'Tìm xem ai nhớ các mốc ngày tháng giỏi nhất.', en: 'Find out who nearby is best at remembering dates.' }, { id: 'an_n3', ev: 'none', da: 'Giv en sidemand et varmt skulderklap eller smil.', vi: 'Gửi nụ cười ấm áp tới người ngồi bên cạnh.', en: 'Share a warm smile with your table neighbor.' } ] }
+    };
+
+    const MAX_SWAPS = 3;
+    const shuffle = (arr) => { const c = [...arr]; for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
+    const findMission = (themeId, id) => (THEMES[themeId] || THEMES.silver).missions.find((m) => m.id === id) || null;
+    const generateRoomCode = () => { const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += ch[Math.floor(Math.random() * ch.length)]; return s; };
+
+    function dealHand(themeId, count) {
+      const pool = THEMES[themeId].missions;
+      const photos = shuffle(pool.filter((m) => m.ev === 'photo'));
+      const witnesses = shuffle(pool.filter((m) => m.ev === 'witness'));
+      const texts = shuffle(pool.filter((m) => m.ev === 'text'));
+      const nones = shuffle(pool.filter((m) => m.ev === 'none'));
+      const hand = [];
+      if (photos[0]) hand.push(photos[0]);
+      if (witnesses[0]) hand.push(witnesses[0]);
+      if (texts[0]) hand.push(texts[0]);
+      const usedIds = new Set(hand.map((m) => m.id));
+      const extras = shuffle([...nones, ...photos.slice(1), ...witnesses.slice(1), ...texts.slice(1)]).filter((m) => !usedIds.has(m.id));
+      while (hand.length < count && extras.length > 0) hand.push(extras.shift());
+      return hand.map((m) => ({ id: m.id, done: false, doneAt: null, evidence: null }));
     }
 
-    document.getElementById('swapBtn').onclick = () => {
-      if (swapsLeft > 0) swapsLeft -= 1;
-      document.getElementById('swapBtn').textContent = `1-til-1 byt (${swapsLeft})`;
-    };
-
-    document.getElementById('missionBtn').onclick = () => {
-      if (missionsLeft > 0) missionsLeft -= 1;
-      renderSecret();
-    };
-
-    document.getElementById('joinBtn').onclick = async () => {
-      const roomId = roomInput.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-      const name = (nameInput.value.trim() || 'Gæst').slice(0, 24);
-      if (roomId.length < 4 || roomId.length > 8) {
-        statusText.textContent = 'Rumkoden skal være 4–8 tegn (A-Z og 0-9).';
-        return;
-      }
-
-      try {
-        currentRoomId = roomId;
-        const roomRef = ref(db, `sidequest/rooms/${roomId}`);
-        await update(roomRef, { createdAt: Date.now(), theme: currentTheme });
-        await set(ref(db, `sidequest/rooms/${roomId}/players/${playerId}`), {
-          name,
-          avatar: selectedAvatar,
-          birthYear: parseInt(yearInput.value, 10) || null,
-          joinedAt: Date.now()
-        });
-
-        if (unsubPlayers) unsubPlayers();
-        unsubPlayers = onValue(ref(db, `sidequest/rooms/${roomId}/players`), (snap) => {
-          latestPlayers = snap.val() || {};
-          renderPlayers();
-        });
-
-        if (unsubTheme) unsubTheme();
-        unsubTheme = onValue(ref(db, `sidequest/rooms/${roomId}/theme`), (snap) => {
-          const val = snap.val();
-          if (val && THEMES[val] && val !== currentTheme) {
-            applyTheme(val);
+    function createDemoPlayers(themeId, count) {
+      const now = Date.now();
+      return [
+        { id: 'd1', name: 'Sofie', zodiac: 'rabbit', doneCount: Math.max(0, count - 2), minsAgo: 3 },
+        { id: 'd2', name: 'Minh', zodiac: 'dragon', doneCount: Math.max(0, count - 3), minsAgo: 6 },
+        { id: 'd3', name: 'Kasper', zodiac: 'tiger', doneCount: Math.max(0, Math.floor(count * 0.4)), minsAgo: 10 },
+        { id: 'd4', name: 'Linh', zodiac: 'rooster', doneCount: Math.max(0, Math.floor(count * 0.25)), minsAgo: 14 },
+        { id: 'd5', name: 'Anders', zodiac: 'dog', doneCount: 1, minsAgo: 18 },
+        { id: 'd6', name: 'Freja', zodiac: 'horse', doneCount: 0, minsAgo: 22 }
+      ].map((d) => {
+        const hand = dealHand(themeId, count);
+        hand.forEach((m, idx) => {
+          if (idx < d.doneCount) {
+            m.done = true; m.doneAt = now - d.minsAgo * 60000 - (d.doneCount - idx) * 120000;
+            const meta = findMission(themeId, m.id);
+            if (meta && meta.ev === 'photo') m.evidence = 'https://placehold.co/320x200/1e293b/e2c778?text=Selfie+Proof';
+            else if (meta && meta.ev === 'witness') m.evidence = idx % 2 === 0 ? 'Mikkel' : 'Trang';
+            else if (meta && meta.ev === 'text') m.evidence = '"Always laugh together!"';
           }
         });
+        return { id: d.id, name: d.name, zodiac: d.zodiac, missions: hand, updatedAt: now - d.minsAgo * 60000 };
+      });
+    }
 
-        statusText.textContent = `Forbundet til sidequest/rooms/${roomId}`;
-      } catch (err) {
-        statusText.textContent = `Firebase-fejl: ${err.message}`;
-      }
+    let state = {
+      lang: 'da', themeId: 'silver', missionCount: 5, lobbyMinutes: 10, lobbySecondsLeft: 600,
+      phase: 'lobby', revealThreshold: 3, activeTab: 'missions', showAllLb: false,
+      selectedZodiacId: 'monkey', currentPlayer: null, roomId: null,
+      demoPlayers: createDemoPlayers('silver', 5)
     };
 
-    document.getElementById('leaveBtn').onclick = () => {
+    let unsubPlayers = null;
+    let unsubTheme = null;
+    let firebasePlayers = [];
+
+    function updateRoomShareUI(roomId) {
+      const card = document.getElementById('room-share-card');
+      if (!roomId) { card.classList.add('hidden'); return; }
+      const url = `${window.location.origin}${window.location.pathname}?room=${roomId}`;
+      document.getElementById('active-room-badge').textContent = roomId;
+      document.getElementById('share-url-text').textContent = url;
+      const qrBox = document.getElementById('qr-box');
+      qrBox.innerHTML = '';
+      if (window.QRCode) new window.QRCode(qrBox, { text: url, width: 84, height: 84 });
+      card.classList.remove('hidden');
+    }
+
+    async function syncPlayerToFirebase(roomId, player) {
+      if (!roomId || !player) return;
+      try {
+        await update(ref(db, `sidequest/rooms/${roomId}`), { createdAt: Date.now(), theme: state.themeId });
+        await set(ref(db, `sidequest/rooms/${roomId}/players/${player.id}`), {
+          id: player.id, name: player.name, zodiac: player.zodiac, updatedAt: player.updatedAt || Date.now(),
+          done: player.missions.filter((m) => m.done).length, total: player.missions.length
+        });
+      } catch (e) { console.warn('Firebase sync:', e); }
+    }
+
+    function subscribeRoom(roomId) {
       if (unsubPlayers) unsubPlayers();
       if (unsubTheme) unsubTheme();
-      currentRoomId = null;
-      statusText.textContent = 'Afbrudt fra rum.';
-    };
+      unsubPlayers = onValue(ref(db, `sidequest/rooms/${roomId}/players`), (snap) => {
+        const val = snap.val() || {};
+        firebasePlayers = Object.values(val).filter((pl) => !state.currentPlayer || pl.id !== state.currentPlayer.id).map((pl) => ({
+          id: pl.id, name: pl.name, zodiac: pl.zodiac || 'monkey', updatedAt: pl.updatedAt || Date.now(),
+          missions: Array.from({ length: pl.total || state.missionCount }, (_, i) => ({ id: 'sync_' + i, done: i < (pl.done || 0), doneAt: null, evidence: null }))
+        }));
+        render();
+      });
+      unsubTheme = onValue(ref(db, `sidequest/rooms/${roomId}/theme`), (snap) => {
+        const tId = snap.val();
+        if (tId && THEMES[tId] && tId !== state.themeId) { state.themeId = tId; render(); }
+      });
+    }
 
-    applyTheme(currentTheme);
-    renderAvatars();
-    renderSecret();
+    let lobbyInterval = null;
+    function startTimerLoop() {
+      clearInterval(lobbyInterval);
+      lobbyInterval = setInterval(() => {
+        if (state.phase !== 'lobby') return;
+        if (state.lobbySecondsLeft > 0) { state.lobbySecondsLeft--; updateTimerUI(); }
+        else { state.phase = 'active'; showToast(UI[state.lang].toastStarted); launchConfetti(); render(); }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      const mins = Math.floor(state.lobbySecondsLeft / 60), secs = state.lobbySecondsLeft % 60;
+      const el = document.getElementById('lobby-timer-text');
+      if (el) el.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      const totalSecs = state.lobbyMinutes * 60, circ = 2 * Math.PI * 52;
+      const ring = document.getElementById('timer-ring-progress');
+      if (ring) ring.style.strokeDashoffset = totalSecs > 0 ? circ * (1 - state.lobbySecondsLeft / totalSecs) : circ;
+      const container = document.getElementById('timer-container');
+      if (container) container.classList.toggle('timer-urgent', state.lobbySecondsLeft <= 60 && state.lobbySecondsLeft > 0);
+    }
+
+    function applyTheme() {
+      const theme = THEMES[state.themeId] || THEMES.silver;
+      Object.entries(theme.vars).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+      document.body.classList.toggle('theme-silver', theme.id === 'silver');
+      document.getElementById('header-monogram').textContent = theme.monogram;
+      document.getElementById('header-theme-name').textContent = theme.label[state.lang];
+    }
+
+    function render() {
+      applyTheme();
+      const t = UI[state.lang];
+      document.querySelectorAll('.lang-btn').forEach((btn) => {
+        const active = btn.dataset.lang === state.lang;
+        btn.style.background = active ? 'linear-gradient(135deg, var(--accent), var(--accent-2))' : 'transparent';
+        btn.style.color = active ? 'var(--accent-text)' : 'var(--text-secondary)';
+      });
+      const pBadge = document.getElementById('phase-badge');
+      pBadge.textContent = state.phase === 'lobby' ? t.phaseLobby : t.phaseActive;
+      pBadge.style.background = state.phase === 'lobby' ? 'var(--accent-soft)' : 'var(--success-soft)';
+      pBadge.style.color = state.phase === 'lobby' ? 'var(--accent)' : 'var(--success)';
+      document.getElementById('nav-missions-label').textContent = t.navMissions;
+      document.getElementById('nav-lb-label').textContent = t.navLb;
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.activeTab));
+
+      const vCheckin = document.getElementById('view-checkin'), vMissions = document.getElementById('view-missions'), vLb = document.getElementById('view-leaderboard');
+      if (state.activeTab === 'leaderboard') { vCheckin.classList.add('hidden'); vMissions.classList.add('hidden'); vLb.classList.remove('hidden'); renderLeaderboard(); }
+      else if (!state.currentPlayer) { vCheckin.classList.remove('hidden'); vMissions.classList.add('hidden'); vLb.classList.add('hidden'); renderCheckin(); }
+      else { vCheckin.classList.add('hidden'); vMissions.classList.remove('hidden'); vLb.classList.add('hidden'); renderLobbyAndMissions(); }
+    }
+
+    function renderCheckin() {
+      const t = UI[state.lang];
+      document.getElementById('checkin-title').textContent = t.checkinTitle;
+      document.getElementById('checkin-desc').textContent = t.checkinDesc;
+      document.getElementById('label-name').textContent = t.labelName;
+      document.getElementById('player-name-input').placeholder = t.namePlaceholder;
+      document.getElementById('label-year').textContent = t.labelYear;
+      document.getElementById('jan-feb-note').textContent = t.janFebNote;
+      document.getElementById('label-pick-avatar').textContent = t.labelPickAvatar;
+      document.getElementById('checkin-submit-btn').textContent = t.startBtn;
+      document.getElementById('checkin-meta-count').textContent = t.missionsCount(state.missionCount);
+      document.getElementById('checkin-meta-ev').textContent = t.minEvidence;
+      document.getElementById('checkin-zodiac-label').textContent = getZodiacById(state.selectedZodiacId)[state.lang];
+
+      const makeCard = (item, isExtra = false) => {
+        const active = item.id === state.selectedZodiacId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `zodiac-card flex flex-col items-center justify-center rounded-2xl px-1 py-2.5 ${isExtra ? 'w-[23.5%] min-w-[72px]' : 'w-full'} ${active ? 'selected' : ''}`;
+        btn.innerHTML = `${getZodiacSvg(item.id, 'w-12 h-12 sm:w-14 sm:h-14')}<span class="mt-1 text-[11px] font-bold leading-tight truncate max-w-full" style="color: ${active ? 'var(--text-primary)' : 'var(--text-secondary)'};">${item[state.lang].split(' ')[0]}</span>`;
+        btn.onclick = () => { state.selectedZodiacId = item.id; renderCheckin(); };
+        return btn;
+      };
+      const picker = document.getElementById('zodiac-picker'); picker.innerHTML = '';
+      ZODIAC.filter((i) => !i.extra).forEach((i) => picker.appendChild(makeCard(i, false)));
+      const pickerVn = document.getElementById('zodiac-picker-vn'); pickerVn.innerHTML = '';
+      ZODIAC.filter((i) => i.extra).forEach((i) => pickerVn.appendChild(makeCard(i, true)));
+    }
+
+    function renderLobbyAndMissions() {
+      const t = UI[state.lang], p = state.currentPlayer;
+      if (!p) return;
+      updateRoomShareUI(state.roomId);
+
+      const lobbyCard = document.getElementById('lobby-card');
+      lobbyCard.classList.toggle('hidden', state.phase !== 'lobby');
+      if (state.phase === 'lobby') {
+        document.getElementById('lobby-heading').textContent = t.lobbyHeading;
+        document.getElementById('lobby-sub').textContent = t.lobbySub;
+        document.getElementById('lobby-timer-sub').textContent = t.lobbyTimerSub;
+        updateTimerUI();
+        const others = firebasePlayers.length > 0 ? firebasePlayers : state.demoPlayers;
+        const allPlayers = [...others, p];
+        document.getElementById('lobby-player-count').textContent = t.playersReady(allPlayers.length);
+        const grid = document.getElementById('lobby-avatar-grid'); grid.innerHTML = '';
+        allPlayers.forEach((pl) => {
+          const chip = document.createElement('div');
+          chip.className = 'avatar-pop logo-ring flex h-12 w-12 items-center justify-center rounded-2xl p-1';
+          if (pl.id === p.id) chip.style.transform = 'scale(1.06)';
+          chip.innerHTML = getZodiacSvg(pl.zodiac, 'w-10 h-10');
+          grid.appendChild(chip);
+        });
+      }
+
+      document.getElementById('my-avatar-badge').innerHTML = getZodiacSvg(p.zodiac, 'w-10 h-10');
+      document.getElementById('missions-greeting').textContent = `${t.yourMissions} • ${getZodiacById(p.zodiac)[state.lang]}`;
+      document.getElementById('missions-player-name').textContent = p.name;
+
+      const total = p.missions.length, done = p.missions.filter((m) => m.done).length, remaining = total - done;
+      document.getElementById('missions-score-pill').textContent = `${done}/${total}`;
+      document.getElementById('missions-progress-bar').style.width = `${total > 0 ? Math.round((done / total) * 100) : 0}%`;
+
+      const swapsPill = document.getElementById('swaps-left-pill');
+      swapsPill.textContent = state.phase === 'lobby' ? t.swapsLeft(p.swapsLeft) : t.swapsLocked;
+      swapsPill.style.color = state.phase === 'lobby' && p.swapsLeft > 0 ? 'var(--accent)' : 'var(--text-muted)';
+
+      document.getElementById('reveal-status-text').textContent = remaining <= state.revealThreshold ? t.revealedStatus : t.secretStatus(state.revealThreshold);
+      document.getElementById('switch-player-btn').textContent = t.switchBtn;
+      document.getElementById('all-done-banner').textContent = t.allDone;
+      document.getElementById('all-done-banner').classList.toggle('hidden', remaining > 0);
+
+      const list = document.getElementById('missions-list'); list.innerHTML = '';
+      p.missions.forEach((pm, idx) => {
+        const meta = findMission(state.themeId, pm.id); if (!meta) return;
+        const wrap = document.createElement('div'); wrap.className = 'flip-wrapper';
+        const inner = document.createElement('div'); inner.id = `mission-card-${idx}`; inner.className = 'flip-inner glass rounded-2xl p-4 transition';
+        if (pm.done) inner.style.borderColor = 'rgba(34, 197, 94, 0.5)';
+        const needsEv = meta.ev !== 'none', hasEv = Boolean(pm.evidence && String(pm.evidence).trim().length > 0);
+        const canComplete = state.phase === 'active' && (!needsEv || hasEv);
+
+        let evHtml = '';
+        if (state.phase === 'active' && needsEv && !pm.done) {
+          if (meta.ev === 'photo') evHtml = `<div class="mt-3 flex items-center gap-3"><label class="elevated inline-flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold"><input type="file" accept="image/*" capture="environment" class="hidden" data-photo-idx="${idx}" /><span>${hasEv ? t.changePhoto : t.uploadPhoto}</span></label>${hasEv ? `<img src="${pm.evidence}" class="h-11 w-11 rounded-xl border object-cover" />` : ''}</div>`;
+          else evHtml = `<div class="mt-3"><input type="text" data-ev-idx="${idx}" value="${escapeHtml(pm.evidence || '')}" class="themed-input w-full rounded-xl px-3.5 py-2 text-xs font-medium" placeholder="${meta.ev === 'witness' ? t.witnessPlaceholder : t.textPlaceholder}" /></div>`;
+        } else if (pm.done && hasEv) {
+          evHtml = meta.ev === 'photo' ? `<img src="${pm.evidence}" class="mt-3 h-24 w-auto rounded-xl border object-cover" style="border-color: var(--success);" />` : `<p class="mt-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold" style="background: var(--success-soft); color: var(--success);">${meta.ev === 'witness' ? t.witnessPrefix : t.answerPrefix}: ${escapeHtml(pm.evidence)}</p>`;
+        }
+
+        inner.innerHTML = `<div class="flex items-start justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><span class="rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider" style="${needsEv ? 'background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);' : 'background: var(--badge-bg); color: var(--text-secondary);'}">${t.evLabels[meta.ev]}</span><span class="text-[11px] font-bold" style="color: var(--text-muted);">#${idx + 1}</span></div>${state.phase === 'lobby' ? `<button type="button" data-swap-idx="${idx}" ${p.swapsLeft > 0 ? '' : 'disabled'} class="elevated rounded-xl px-3 py-1 text-xs font-bold disabled:opacity-35">🔄 ${t.btnSwap}</button>` : ''}</div><p class="mt-2 text-sm font-semibold leading-snug sm:text-[15px] ${pm.done ? 'line-through opacity-75' : ''}">${escapeHtml(meta[state.lang])}</p>${evHtml}<div class="mt-3.5">${state.phase === 'lobby' ? `<div class="elevated rounded-xl py-2 text-center text-xs font-bold" style="color: var(--text-muted);">🔒 ${t.lockedUntilStart}</div>` : `<button type="button" data-toggle-idx="${idx}" ${(!pm.done && !canComplete) ? 'disabled' : ''} class="w-full rounded-xl py-2.5 text-sm font-extrabold transition ${pm.done ? '' : 'accent-btn'}" style="${pm.done ? 'background: var(--success-soft); color: var(--success); border: 1px solid rgba(34,197,94,0.45);' : ''}">${pm.done ? t.btnCompleted : (needsEv && !hasEv ? t.evidenceRequired : t.btnComplete)}</button>`}</div>`;
+        wrap.appendChild(inner); list.appendChild(wrap);
+      });
+
+      list.querySelectorAll('[data-swap-idx]').forEach((b) => b.onclick = () => swapMission(Number(b.dataset.swapIdx)));
+      list.querySelectorAll('[data-photo-idx]').forEach((inp) => inp.onchange = (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader(); r.onload = () => { state.currentPlayer.missions[Number(inp.dataset.photoIdx)].evidence = r.result; renderLobbyAndMissions(); }; r.readAsDataURL(f);
+      });
+      list.querySelectorAll('[data-ev-idx]').forEach((inp) => inp.oninput = (e) => {
+        const idx = Number(inp.dataset.evIdx); state.currentPlayer.missions[idx].evidence = e.target.value;
+        const btn = document.getElementById(`mission-card-${idx}`)?.querySelector('[data-toggle-idx]');
+        if (btn) { const ok = e.target.value.trim().length > 0; btn.disabled = !ok; btn.textContent = ok ? UI[state.lang].btnComplete : UI[state.lang].evidenceRequired; }
+      });
+      list.querySelectorAll('[data-toggle-idx]').forEach((b) => b.onclick = () => {
+        const item = state.currentPlayer.missions[Number(b.dataset.toggleIdx)];
+        const wasAll = state.currentPlayer.missions.every((m) => m.done);
+        item.done = !item.done; item.doneAt = item.done ? Date.now() : null; state.currentPlayer.updatedAt = Date.now();
+        if (item.done) launchConfetti(35);
+        syncPlayerToFirebase(state.roomId, state.currentPlayer);
+        renderLobbyAndMissions();
+        if (!wasAll && state.currentPlayer.missions.every((m) => m.done)) launchConfetti(100);
+      });
+    }
+
+    function swapMission(idx) {
+      const p = state.currentPlayer; if (!p || state.phase !== 'lobby') return;
+      if (p.swapsLeft <= 0) { showToast(UI[state.lang].toastNoMoreSwaps); return; }
+      const cur = findMission(state.themeId, p.missions[idx].id); if (!cur) return;
+      const used = new Set(p.missions.map((m) => m.id));
+      const alts = THEMES[state.themeId].missions.filter((m) => m.ev === cur.ev && !used.has(m.id));
+      if (!alts.length) { showToast(UI[state.lang].toastNoAlt); return; }
+      const rep = alts[Math.floor(Math.random() * alts.length)];
+      document.getElementById(`mission-card-${idx}`)?.classList.add('flipping');
+      setTimeout(() => { p.missions[idx] = { id: rep.id, done: false, doneAt: null, evidence: null }; p.swapsLeft--; renderLobbyAndMissions(); showToast(UI[state.lang].toastSwapped); }, 240);
+    }
+
+    function getSortedLeaderboard() {
+      const others = firebasePlayers.length > 0 ? firebasePlayers : state.demoPlayers;
+      const all = [...others]; if (state.currentPlayer) all.push(state.currentPlayer);
+      return all.map((p) => {
+        const done = p.missions.filter((m) => m.done).length, total = p.missions.length || 1;
+        return { ...p, done, total, remaining: total - done, revealed: (total - done) <= state.revealThreshold };
+      }).sort((a, b) => b.done !== a.done ? b.done - a.done : (a.updatedAt || 0) - (b.updatedAt || 0));
+    }
+
+    function renderLeaderboard() {
+      const t = UI[state.lang], sorted = getSortedLeaderboard();
+      document.getElementById('lb-heading').textContent = t.lbHeading;
+      document.getElementById('lb-subheading').textContent = t.lbSub(state.revealThreshold);
+      document.getElementById('lb-count-badge').textContent = t.playersCount(sorted.length);
+      const visible = state.showAllLb ? sorted : sorted.slice(0, 5);
+      const toggleBtn = document.getElementById('lb-toggle-all-btn');
+      toggleBtn.classList.toggle('hidden', sorted.length <= 5);
+      toggleBtn.textContent = state.showAllLb ? t.showTop5 : t.showAll;
+      const list = document.getElementById('leaderboard-list'); list.innerHTML = '';
+      visible.forEach((p, idx) => {
+        const rank = idx + 1, pct = Math.round((p.done / p.total) * 100);
+        const isMe = state.currentPlayer && p.id === state.currentPlayer.id;
+        const row = document.createElement('button'); row.type = 'button';
+        row.className = `elevated flex w-full items-center gap-3 rounded-2xl p-3 text-left transition ${p.revealed ? 'revealed-glow' : ''}`;
+        row.innerHTML = `<div class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl p-0.5" style="background: var(--accent-soft); border: 1px solid var(--border);">${getZodiacSvg(p.zodiac, 'w-9 h-9')}<span class="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black" style="background: ${rank===1?'#f59e0b':rank===2?'#cbd5e1':rank===3?'#b45309':'var(--bg-base)'}; color: ${rank<=3?'#060d18':'var(--text-primary)'};">${rank}</span></div><div class="min-w-0 flex-1"><div class="mb-1 flex items-center justify-between gap-2"><div class="flex min-w-0 items-center gap-1.5"><span class="truncate text-sm font-extrabold">${escapeHtml((p.revealed||isMe)?p.name:`🔒 ${t.secretPlayer}`)}</span>${isMe?`<span class="rounded px-1.5 py-0.5 text-[9px] font-black uppercase" style="background: var(--accent-soft); color: var(--accent);">${t.youTag}</span>`:''}</div><span class="shrink-0 text-xs font-black" style="color: var(--accent);">${p.done}/${p.total}</span></div><div class="progress-track h-1.5 w-full rounded-full"><div class="progress-fill h-full rounded-full" style="width: ${pct}%;"></div></div></div>`;
+        row.onclick = () => openPlayerModal(p, rank);
+        list.appendChild(row);
+      });
+    }
+
+    function openPlayerModal(player, rank) {
+      const t = UI[state.lang], isMe = state.currentPlayer && player.id === state.currentPlayer.id;
+      document.getElementById('modal-avatar').innerHTML = getZodiacSvg(player.zodiac, 'w-10 h-10');
+      document.getElementById('modal-rank-badge').textContent = `#${rank}`;
+      document.getElementById('modal-player-name').textContent = (player.revealed || isMe) ? player.name : `🔒 ${t.secretPlayer}`;
+      document.getElementById('modal-player-meta').textContent = `${getZodiacById(player.zodiac)[state.lang]} • ${player.done}/${player.total}`;
+      const doneList = document.getElementById('modal-done-list'), todoList = document.getElementById('modal-todo-list');
+      doneList.innerHTML = ''; todoList.innerHTML = '';
+      player.missions.filter((m) => m.done).forEach((pm) => { const meta = findMission(state.themeId, pm.id); if (meta) { const d = document.createElement('div'); d.className = 'rounded-xl p-3 text-xs'; d.style.background = 'var(--success-soft)'; d.innerHTML = `<p class="font-semibold">✓ ${escapeHtml(meta[state.lang])}</p>`; doneList.appendChild(d); } });
+      player.missions.filter((m) => !m.done).forEach((pm) => { const meta = findMission(state.themeId, pm.id); if (meta) { const d = document.createElement('div'); d.className = 'elevated rounded-xl p-3 text-xs'; d.innerHTML = `<span>○ ${escapeHtml(meta[state.lang])}</span>`; todoList.appendChild(d); } });
+      const modal = document.getElementById('player-modal'); modal.classList.remove('hidden'); modal.classList.add('flex');
+    }
+
+    function renderAdmin() {
+      const t = UI[state.lang];
+      document.getElementById('admin-heading').textContent = t.adminHeading;
+      document.getElementById('admin-phase-label').textContent = state.phase === 'lobby' ? t.adminPhaseLobby : t.adminPhaseActive;
+      document.getElementById('admin-reveal-val').textContent = state.revealThreshold;
+      const grid = document.getElementById('admin-theme-grid'); grid.innerHTML = '';
+      Object.values(THEMES).forEach((th) => {
+        const btn = document.createElement('button'); btn.type = 'button';
+        btn.className = 'elevated flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-bold';
+        if (th.id === state.themeId) { btn.style.borderColor = 'var(--accent)'; btn.style.background = 'var(--accent-soft)'; }
+        btn.innerHTML = `<span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[11px]" style="background:${th.vars['--bg-grad-1']};color:${th.vars['--accent']};border:1px solid ${th.vars['--accent']};">${th.monogram}</span><span class="truncate">${th.label[state.lang]}</span>`;
+        btn.onclick = () => {
+          state.themeId = th.id; state.demoPlayers = createDemoPlayers(th.id, state.missionCount);
+          if (state.currentPlayer) { state.currentPlayer.missions = dealHand(th.id, state.missionCount); state.currentPlayer.swapsLeft = MAX_SWAPS; syncPlayerToFirebase(state.roomId, state.currentPlayer); }
+          render(); renderAdmin(); showToast(t.toastTheme(th.label[state.lang]));
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2300); }
+    const escapeHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    function launchConfetti(count = 70) {
+      const c = document.getElementById('confetti-canvas'), ctx = c.getContext('2d');
+      c.width = window.innerWidth; c.height = window.innerHeight;
+      const cols = ['#e2c778', '#22c55e', '#38bdf8', '#f472b6', '#fff', '#f59e0b'];
+      const pts = Array.from({ length: count }, () => ({ x: c.width / 2, y: c.height * 0.38, vx: (Math.random() - 0.5) * 14, vy: Math.random() * -12 - 3, size: Math.random() * 6 + 4, color: cols[Math.floor(Math.random() * cols.length)], life: 1 }));
+      (function step() {
+        ctx.clearRect(0, 0, c.width, c.height); let alive = false;
+        pts.forEach((p) => { p.x += p.vx; p.y += p.vy; p.vy += 0.35; p.life -= 0.016; if (p.life > 0) { alive = true; ctx.globalAlpha = p.life; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size); } });
+        ctx.globalAlpha = 1; if (alive) requestAnimationFrame(step); else ctx.clearRect(0, 0, c.width, c.height);
+      })();
+    }
+
+    function initAmbientParticles() {
+      const c = document.getElementById('ambient-canvas'), ctx = c.getContext('2d');
+      const resize = () => { c.width = window.innerWidth; c.height = window.innerHeight; };
+      resize(); window.addEventListener('resize', resize);
+      const dots = Array.from({ length: 30 }, () => ({ x: Math.random() * c.width, y: Math.random() * c.height, r: Math.random() * 2 + 0.8, vy: Math.random() * 0.3 + 0.1, a: Math.random() * 0.5 + 0.2 }));
+      (function draw() {
+        ctx.clearRect(0, 0, c.width, c.height);
+        const col = (THEMES[state.themeId] || THEMES.silver).particleColor;
+        dots.forEach((d) => { d.y += state.themeId === 'christmas' ? d.vy : -d.vy * 0.6; if (d.y > c.height + 10) d.y = -10; if (d.y < -10) d.y = c.height + 10; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fillStyle = col; ctx.globalAlpha = d.a; ctx.fill(); });
+        ctx.globalAlpha = 1; requestAnimationFrame(draw);
+      })();
+    }
+
+    // Event bindings
+    initAmbientParticles();
+    startTimerLoop();
+
+    const params = new URLSearchParams(window.location.search);
+    const urlRoom = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (urlRoom) document.getElementById('room-code-input').value = urlRoom;
+
+    document.getElementById('gen-room-btn').onclick = () => { document.getElementById('room-code-input').value = generateRoomCode(); };
+    document.getElementById('copy-link-btn').onclick = async () => {
+      const url = document.getElementById('share-url-text').textContent;
+      if (url && navigator.clipboard) { await navigator.clipboard.writeText(url); showToast('Delelink kopieret!'); }
+    };
+    document.getElementById('player-year-input').addEventListener('input', (e) => {
+      const y = parseInt(e.target.value, 10); if (y >= 1920 && y <= 2026) { state.selectedZodiacId = getZodiacByYear(y).id; renderCheckin(); }
+    });
+    document.querySelectorAll('.lang-btn').forEach((b) => b.onclick = () => { state.lang = b.dataset.lang; render(); });
+    document.querySelectorAll('.tab-btn').forEach((b) => b.onclick = () => { state.activeTab = b.dataset.tab; render(); });
+    document.getElementById('checkin-form').onsubmit = (e) => {
+      e.preventDefault();
+      const name = document.getElementById('player-name-input').value.trim(); if (!name) return;
+      let rCode = document.getElementById('room-code-input').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!rCode) { rCode = generateRoomCode(); document.getElementById('room-code-input').value = rCode; }
+      state.roomId = rCode;
+      state.currentPlayer = { id: localStorage.getItem('sq_pid') || ('p_' + Math.random().toString(36).slice(2, 8)), name, zodiac: state.selectedZodiacId, swapsLeft: MAX_SWAPS, missions: dealHand(state.themeId, state.missionCount), updatedAt: Date.now() };
+      localStorage.setItem('sq_pid', state.currentPlayer.id);
+      subscribeRoom(rCode);
+      syncPlayerToFirebase(rCode, state.currentPlayer);
+      state.activeTab = 'missions';
+      render();
+    };
+    document.getElementById('switch-player-btn').onclick = () => { state.currentPlayer = null; render(); };
+    document.getElementById('lb-toggle-all-btn').onclick = () => { state.showAllLb = !state.showAllLb; renderLeaderboard(); };
+    document.getElementById('close-player-modal').onclick = () => { document.getElementById('player-modal').classList.add('hidden'); document.getElementById('player-modal').classList.remove('flex'); };
+    document.getElementById('open-admin-btn').onclick = () => { renderAdmin(); document.getElementById('admin-modal').classList.remove('hidden'); document.getElementById('admin-modal').classList.add('flex'); };
+    const closeAdmin = () => { document.getElementById('admin-modal').classList.add('hidden'); document.getElementById('admin-modal').classList.remove('flex'); };
+    document.getElementById('close-admin-modal').onclick = closeAdmin;
+    document.getElementById('done-admin-btn').onclick = closeAdmin;
+    document.getElementById('admin-start-now-btn').onclick = () => { state.phase = 'active'; state.lobbySecondsLeft = 0; render(); renderAdmin(); launchConfetti(80); showToast(UI[state.lang].toastStarted); };
+    document.getElementById('admin-reset-lobby-btn').onclick = () => { state.phase = 'lobby'; state.lobbySecondsLeft = state.lobbyMinutes * 60; render(); renderAdmin(); };
+    document.querySelectorAll('.count-btn').forEach((b) => b.onclick = () => { state.missionCount = Number(b.dataset.count); state.demoPlayers = createDemoPlayers(state.themeId, state.missionCount); if (state.currentPlayer) { state.currentPlayer.missions = dealHand(state.themeId, state.missionCount); state.currentPlayer.swapsLeft = MAX_SWAPS; } render(); renderAdmin(); });
+    document.querySelectorAll('.mins-btn').forEach((b) => b.onclick = () => { state.lobbyMinutes = Number(b.dataset.mins); state.lobbySecondsLeft = state.lobbyMinutes * 60; state.phase = 'lobby'; render(); renderAdmin(); });
+    document.getElementById('admin-reveal-range').oninput = (e) => { state.revealThreshold = Number(e.target.value); document.getElementById('admin-reveal-val').textContent = state.revealThreshold; render(); };
+    document.getElementById('admin-sim-progress-btn').onclick = () => { state.demoPlayers.forEach((p) => { const n = p.missions.find((m) => !m.done); if (n) { n.done = true; n.doneAt = Date.now(); p.updatedAt = Date.now(); } }); render(); showToast(UI[state.lang].toastSim); };
+
+    render();
   </script>
 </body>
 </html>
