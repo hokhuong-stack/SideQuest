@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SideQuest (v20) — Social Party Game</title>
+  <title>SideQuest (v21) — Social Party Game</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -268,7 +268,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1">
             <h1 class="text-[13px] font-extrabold tracking-tight whitespace-nowrap sm:text-base">SideQuest</h1>
-            <span id="app-version" class="brand-ver">v20</span>
+            <span id="app-version" class="brand-ver">v21</span>
             <span id="phase-badge" class="hidden shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:inline-block" style="background: var(--accent-soft); color: var(--accent);">LOBBY</span>
           </div>
           <p id="header-theme-name" class="truncate text-[10px] font-medium sm:text-[11px]" style="color: var(--text-muted);">Alm. fest</p>
@@ -629,6 +629,16 @@
         <button id="close-admin-modal" class="elevated flex h-9 w-9 items-center justify-center rounded-xl text-lg font-bold hover:opacity-80" aria-label="Close">×</button>
       </div>
       <div class="space-y-5">
+        <div id="admin-pin-box" class="elevated hidden flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent);">🔒 Værts-lås (PIN-kode)</p>
+            <p class="text-[11px]" style="color: var(--text-muted);">Kun din enhed (skaberen) eller denne 4-cifrede PIN kan åbne panelet i rummet.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="admin-pin-display" class="rounded-xl px-3 py-1.5 text-sm font-black tracking-[0.22em]" style="background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);">----</span>
+            <button type="button" id="admin-pin-change-btn" class="elevated rounded-xl px-3 py-1.5 text-xs font-bold hover:opacity-85">Skift</button>
+          </div>
+        </div>
         <div class="elevated flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5">
           <div>
             <p id="admin-phase-label" class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent);">Spil-status: Lobby</p>
@@ -741,7 +751,7 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getDatabase, ref, get, set, update, remove, onValue } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
 
-    const APP_VERSION = 'v20';
+    const APP_VERSION = 'v21';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     const firebaseConfig = {
@@ -968,6 +978,12 @@
     const shuffle = (arr) => { const c = [...arr]; for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
     const findMission = (themeId, id) => (THEMES[themeId] || THEMES.party).missions.find((m) => m.id === id) || null;
     const generateRoomCode = () => { const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += ch[Math.floor(Math.random() * ch.length)]; return s; };
+    const generateHostPin = () => String(Math.floor(1000 + Math.random() * 9000));
+    const getDeviceId = () => {
+      let id = localStorage.getItem('sq_did');
+      if (!id) { id = 'dvc_' + Math.random().toString(36).slice(2, 10); localStorage.setItem('sq_did', id); }
+      return id;
+    };
 
     function dealHand(themeId, count, allowPhotos = (typeof state !== 'undefined' ? Boolean(state.allowPhotosFromStart) : false)) {
       const pool = (THEMES[themeId] || THEMES.party).missions;
@@ -1058,7 +1074,12 @@
       finaleData: null,
       finaleVotes: {},
       myFinaleVote: null,
-      podiumConfettiFired: false
+      podiumConfettiFired: false,
+      hostId: null,
+      hostPin: null,
+      hostUnlockedRoom: null,
+      lastQuizStartedAt: null,
+      forceCheckin: false
     };
     state.demoPlayers = createDemoPlayers(state.themeId, state.missionCount);
 
@@ -1149,6 +1170,8 @@
           revealThreshold: state.revealThreshold,
           maxSwaps: state.maxSwaps,
           swapsEnabled: state.swapsEnabled,
+          ...(state.hostId ? { hostId: state.hostId } : {}),
+          ...(state.hostPin ? { hostPin: state.hostPin } : {}),
           ...extra
         });
       } catch (e) { console.warn('Firebase room config sync:', e); }
@@ -1171,6 +1194,11 @@
       if (unsubFinaleVotes) unsubFinaleVotes();
       unsubPlayers = onValue(ref(db, `sidequest/rooms/${roomId}/players`), (snap) => {
         const val = snap.val() || {};
+        if (state.currentPlayer && val[state.currentPlayer.id]) {
+          const meRemote = val[state.currentPlayer.id];
+          if (typeof meRemote.quizPoints === 'number') state.currentPlayer.quizPoints = meRemote.quizPoints;
+          if (typeof meRemote.votePoints === 'number') state.currentPlayer.votePoints = meRemote.votePoints;
+        }
         firebasePlayers = Object.values(val).filter((pl) => !state.currentPlayer || pl.id !== state.currentPlayer.id).map((pl) => {
           const photoMap = pl.photos || {};
           const rawMissions = Array.isArray(pl.missions) ? pl.missions : null;
@@ -1198,7 +1226,16 @@
             missions
           };
         });
-        render();
+        const ae = document.activeElement;
+        const isTyping = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && !ae.disabled;
+        if (isTyping && state.activeTab === 'missions' && state.phase === 'active') {
+          // Avoid wiping #missions-list while player is typing witness/text proof
+        } else if (isTyping && state.activeTab === 'missions' && state.phase === 'lobby' && ae.dataset && ae.dataset.lqId) {
+          // Only refresh lobby avatar chips without disturbing quiz draft input
+          renderLobbyAndMissions();
+        } else {
+          render();
+        }
       });
       unsubTheme = onValue(ref(db, `sidequest/rooms/${roomId}/theme`), (snap) => {
         const tId = snap.val();
@@ -1222,6 +1259,11 @@
         if (typeof cfg.allowPhotosFromStart === 'boolean') state.allowPhotosFromStart = cfg.allowPhotosFromStart;
         if (typeof cfg.maxSwaps === 'number') state.maxSwaps = cfg.maxSwaps;
         if (typeof cfg.swapsEnabled === 'boolean') state.swapsEnabled = cfg.swapsEnabled;
+        if (typeof cfg.hostId === 'string') {
+          state.hostId = cfg.hostId;
+          if (cfg.hostId === getDeviceId()) state.isHost = true;
+        }
+        if (typeof cfg.hostPin === 'string') state.hostPin = cfg.hostPin;
         if (typeof cfg.lobbyMinutes === 'number') state.lobbyMinutes = cfg.lobbyMinutes;
         if (state.phase === 'lobby') {
           if (state.lobbyMinutes === 0) {
@@ -1237,9 +1279,22 @@
         if (state.phase === 'lobby') renderLobbyQuizCard();
       });
       unsubQuiz = onValue(ref(db, `sidequest/rooms/${roomId}/quiz`), (snap) => {
-        state.quizData = snap.val() || null;
-        if (state.quizData && state.quizData.status === 'revealed') {
-          checkAndAwardQuizPoints(state.quizData.currentIndex || 0);
+        const qd = snap.val() || null;
+        if (!qd) {
+          state.quizData = null;
+          state.myQuizPicks = {};
+          state.scoredQuizIdxs = {};
+          state.lastQuizStartedAt = null;
+        } else {
+          if (qd.startedAt && state.lastQuizStartedAt && qd.startedAt !== state.lastQuizStartedAt) {
+            state.myQuizPicks = {};
+            state.scoredQuizIdxs = {};
+          }
+          state.lastQuizStartedAt = qd.startedAt || state.lastQuizStartedAt;
+          state.quizData = qd;
+          if (qd.status === 'revealed') {
+            checkAndAwardQuizPoints(qd.currentIndex || 0);
+          }
         }
         if (state.phase === 'quiz') renderQuizView();
       });
@@ -1362,7 +1417,7 @@
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.activeTab));
 
       const vCheckin = document.getElementById('view-checkin'), vMissions = document.getElementById('view-missions'), vQuiz = document.getElementById('view-quiz'), vVoting = document.getElementById('view-voting'), vPodium = document.getElementById('view-podium'), vLb = document.getElementById('view-leaderboard');
-      const isHostSpectator = state.isHost && state.roomId && !state.currentPlayer;
+      const isHostSpectator = state.isHost && state.roomId && !state.currentPlayer && !state.forceCheckin;
       vCheckin.classList.add('hidden'); vMissions.classList.add('hidden'); vQuiz.classList.add('hidden'); vVoting.classList.add('hidden'); vPodium.classList.add('hidden'); vLb.classList.add('hidden');
       if (state.activeTab === 'leaderboard') {
         vLb.classList.remove('hidden'); renderLeaderboard();
@@ -2243,7 +2298,8 @@
         }
         const dp = state.demoPlayers.find((d) => d.id === st.playerId);
         if (dp) dp.votePoints = st.votePoints;
-        if (!st.playerId.startsWith('d')) {
+        const isDemo = state.demoPlayers.some((d) => d.id === st.playerId);
+        if (!isDemo) {
           try {
             await update(ref(db, `sidequest/rooms/${state.roomId}/players/${st.playerId}`), {
               votePoints: st.votePoints,
@@ -2442,6 +2498,15 @@
     function renderAdmin() {
       const t = UI[state.lang];
       document.getElementById('admin-heading').textContent = t.adminHeading;
+      const pinBox = document.getElementById('admin-pin-box');
+      if (pinBox) {
+        const showPin = Boolean(state.roomId && state.isHost);
+        pinBox.classList.toggle('hidden', !showPin);
+        pinBox.classList.toggle('flex', showPin);
+        if (showPin) {
+          document.getElementById('admin-pin-display').textContent = state.hostPin || '----';
+        }
+      }
       document.getElementById('admin-subheading').textContent = t.adminSub;
       document.getElementById('admin-phase-label').textContent = state.phase === 'lobby' ? t.adminPhaseLobby : (state.phase === 'quiz' ? 'Spil-status: Runde 2 (Quiz)' : (state.phase === 'voting' ? 'Spil-status: Runde 3 (Foto-finale)' : (state.phase === 'podium' ? 'Spil-status: Vinder-podie' : t.adminPhaseActive)));
       document.getElementById('admin-phase-desc').textContent = t.adminPhaseDesc;
@@ -2583,7 +2648,7 @@
       state.unlockAllChapters = false;
       state.lobbySecondsLeft = state.lobbyMinutes * 60;
       lastUnlockedCount = -1;
-      state.quizAnswers = {}; state.quizData = null; state.quizPicks = {}; state.myQuizPicks = {}; state.scoredQuizIdxs = {}; state.quizDraft = {}; state.lastQuizFormKey = '';
+      state.quizAnswers = {}; state.quizData = null; state.quizPicks = {}; state.myQuizPicks = {}; state.scoredQuizIdxs = {}; state.quizDraft = {}; state.lastQuizFormKey = ''; state.finaleData = null; state.finaleVotes = {}; state.myFinaleVote = null; state.podiumConfettiFired = false; state.hostId = null; state.hostPin = null; state.hostUnlockedRoom = null; state.lastQuizStartedAt = null; state.forceCheckin = false;
       state.activeTab = 'missions';
       document.getElementById('room-code-input').value = '';
       updateRoomShareUI(null);
@@ -2640,35 +2705,175 @@
       e.preventDefault();
       const name = document.getElementById('player-name-input').value.trim(); if (!name) return;
       let rCode = document.getElementById('room-code-input').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const myDeviceId = getDeviceId();
+      let isNewRoom = false;
       if (!rCode) {
         rCode = await reserveUniqueRoomCode();
         document.getElementById('room-code-input').value = rCode;
+        isNewRoom = true;
         state.isHost = true;
+        state.hostId = myDeviceId;
+        state.hostPin = state.hostPin || generateHostPin();
+        state.hostUnlockedRoom = rCode;
+      } else {
+        try {
+          const snap = await get(ref(db, `sidequest/rooms/${rCode}`));
+          if (snap.exists()) {
+            const cfg = snap.val();
+            if (cfg.theme && THEMES[cfg.theme]) state.themeId = cfg.theme;
+            if (typeof cfg.missionCount === 'number') state.missionCount = cfg.missionCount;
+            if (typeof cfg.allowPhotosFromStart === 'boolean') state.allowPhotosFromStart = cfg.allowPhotosFromStart;
+            if (typeof cfg.swapsEnabled === 'boolean') state.swapsEnabled = cfg.swapsEnabled;
+            if (typeof cfg.maxSwaps === 'number') state.maxSwaps = cfg.maxSwaps;
+            if (typeof cfg.revealThreshold === 'number') state.revealThreshold = cfg.revealThreshold;
+            if (typeof cfg.lobbyMinutes === 'number') state.lobbyMinutes = cfg.lobbyMinutes;
+            if (typeof cfg.gameDurationMinutes === 'number') state.gameDurationMinutes = cfg.gameDurationMinutes;
+            if (cfg.phase && ['lobby', 'active', 'quiz', 'voting', 'podium'].includes(cfg.phase)) state.phase = cfg.phase;
+            if (typeof cfg.hostId === 'string') state.hostId = cfg.hostId;
+            if (typeof cfg.hostPin === 'string') state.hostPin = cfg.hostPin;
+            state.isHost = Boolean(cfg.hostId === myDeviceId || state.hostUnlockedRoom === rCode);
+          } else {
+            isNewRoom = true;
+            state.isHost = true;
+            state.hostId = myDeviceId;
+            state.hostPin = state.hostPin || generateHostPin();
+            state.hostUnlockedRoom = rCode;
+          }
+        } catch (err) {
+          console.warn('Pre-fetch room config:', err);
+        }
       }
       state.roomId = rCode;
+      state.forceCheckin = false;
+      if (isNewRoom && isCoupleTheme(state.themeId)) {
+        state.lobbyMinutes = 0;
+        state.lobbySecondsLeft = 0;
+      }
       if (state.isHost && isCoupleTheme(state.themeId)) {
         state.hostParticipates = false;
         state.currentPlayer = null;
         subscribeRoom(rCode);
-        await syncRoomConfigToFirebase(rCode);
+        await syncRoomConfigToFirebase(rCode, isNewRoom ? { lobbyEndsAt: state.lobbyMinutes === 0 ? null : Date.now() + state.lobbyMinutes * 60000 } : {});
       } else {
-        state.currentPlayer = { id: localStorage.getItem('sq_pid') || ('p_' + Math.random().toString(36).slice(2, 8)), name, zodiac: state.selectedZodiacId, swapsLeft: state.swapsEnabled ? state.maxSwaps : 0, quizPoints: 0, votePoints: 0, missions: dealHand(state.themeId, state.missionCount), updatedAt: Date.now() };
+        state.currentPlayer = {
+          id: localStorage.getItem('sq_pid') || ('p_' + Math.random().toString(36).slice(2, 8)),
+          name,
+          zodiac: state.selectedZodiacId,
+          swapsLeft: state.swapsEnabled ? state.maxSwaps : 0,
+          quizPoints: 0,
+          votePoints: 0,
+          missions: dealHand(state.themeId, state.missionCount, state.allowPhotosFromStart),
+          updatedAt: Date.now()
+        };
         localStorage.setItem('sq_pid', state.currentPlayer.id);
         subscribeRoom(rCode);
+        if (isNewRoom) {
+          await syncRoomConfigToFirebase(rCode, { lobbyEndsAt: state.lobbyMinutes === 0 ? null : Date.now() + state.lobbyMinutes * 60000 });
+        }
         await syncPlayerToFirebase(rCode, state.currentPlayer);
       }
       state.activeTab = 'missions';
       render();
+      if (isNewRoom && state.hostPin) {
+        showToast(`Rum ${rCode} oprettet! Værts-PIN: ${state.hostPin}`);
+      }
     };
-    document.getElementById('switch-player-btn').onclick = () => { state.currentPlayer = null; render(); };
+    document.getElementById('switch-player-btn').onclick = () => { state.currentPlayer = null; state.forceCheckin = true; render(); };
     document.getElementById('lb-toggle-all-btn').onclick = () => { state.showAllLb = !state.showAllLb; renderLeaderboard(); };
     document.getElementById('close-player-modal').onclick = () => { document.getElementById('player-modal').classList.add('hidden'); document.getElementById('player-modal').classList.remove('flex'); };
-    document.getElementById('open-admin-btn').onclick = () => { state.isHost = true; renderAdmin(); document.getElementById('admin-modal').classList.remove('hidden'); document.getElementById('admin-modal').classList.add('flex'); };
+    document.getElementById('open-admin-btn').onclick = async () => {
+      const myDeviceId = getDeviceId();
+      if (!state.roomId) {
+        state.isHost = true;
+        renderAdmin();
+        document.getElementById('admin-modal').classList.remove('hidden');
+        document.getElementById('admin-modal').classList.add('flex');
+        return;
+      }
+      let remoteHostId = state.hostId;
+      let remotePin = state.hostPin;
+      try {
+        const snap = await get(ref(db, `sidequest/rooms/${state.roomId}`));
+        if (snap.exists()) {
+          const cfg = snap.val();
+          if (typeof cfg.hostId === 'string') remoteHostId = cfg.hostId;
+          if (typeof cfg.hostPin === 'string') remotePin = cfg.hostPin;
+          state.hostId = remoteHostId;
+          state.hostPin = remotePin;
+        }
+      } catch (e) {}
+
+      const isCreator = remoteHostId === myDeviceId;
+      const alreadyUnlocked = state.hostUnlockedRoom === state.roomId;
+      if (isCreator || alreadyUnlocked || !remoteHostId) {
+        state.isHost = true;
+        if (!remoteHostId) {
+          state.hostId = myDeviceId;
+          state.hostPin = state.hostPin || generateHostPin();
+          await syncRoomConfigToFirebase(state.roomId);
+        }
+        renderAdmin();
+        document.getElementById('admin-modal').classList.remove('hidden');
+        document.getElementById('admin-modal').classList.add('flex');
+        return;
+      }
+
+      const entered = window.prompt('🔒 Værts-panelet er låst. Indtast rummets 4-cifrede værts-PIN:');
+      if (entered === null) return;
+      if (remotePin && entered.trim() === String(remotePin)) {
+        state.isHost = true;
+        state.hostUnlockedRoom = state.roomId;
+        render();
+        renderAdmin();
+        document.getElementById('admin-modal').classList.remove('hidden');
+        document.getElementById('admin-modal').classList.add('flex');
+        showToast('Værts-panel låst op ✓');
+      } else {
+        showToast('Forkert værts-PIN');
+      }
+    };
     const closeAdmin = () => { document.getElementById('admin-modal').classList.add('hidden'); document.getElementById('admin-modal').classList.remove('flex'); };
     document.getElementById('close-admin-modal').onclick = closeAdmin;
     document.getElementById('done-admin-btn').onclick = closeAdmin;
     document.getElementById('admin-start-now-btn').onclick = async () => { state.phase = 'active'; state.lobbySecondsLeft = 0; state.gameStartedAt = Date.now(); lastUnlockedCount = state.currentPlayer ? getUnlockedMissionCount(state.currentPlayer.missions.length) : 0; await syncRoomConfigToFirebase(state.roomId, { lobbyEndsAt: null, gameStartedAt: state.gameStartedAt }); render(); renderAdmin(); launchConfetti(80); showToast(UI[state.lang].toastStarted); };
-    document.getElementById('admin-reset-lobby-btn').onclick = async () => { state.phase = 'lobby'; state.unlockAllChapters = false; state.gameStartedAt = null; lastUnlockedCount = -1; state.quizData = null; state.myQuizPicks = {}; state.scoredQuizIdxs = {}; state.lobbySecondsLeft = state.lobbyMinutes * 60; if (state.roomId) { await set(ref(db, `sidequest/rooms/${state.roomId}/quiz`), null); await set(ref(db, `sidequest/rooms/${state.roomId}/quizPicks`), null); } await syncRoomConfigToFirebase(state.roomId, { lobbyEndsAt: state.lobbyMinutes === 0 ? null : Date.now() + state.lobbySecondsLeft * 1000, gameStartedAt: null, unlockAllChapters: false }); render(); renderAdmin(); };
+    document.getElementById('admin-reset-lobby-btn').onclick = async () => {
+      state.phase = 'lobby';
+      state.unlockAllChapters = false;
+      state.gameStartedAt = null;
+      lastUnlockedCount = -1;
+      state.quizData = null;
+      state.quizPicks = {};
+      state.myQuizPicks = {};
+      state.scoredQuizIdxs = {};
+      state.lastQuizStartedAt = null;
+      state.finaleData = null;
+      state.finaleVotes = {};
+      state.myFinaleVote = null;
+      state.podiumConfettiFired = false;
+      state.lobbySecondsLeft = state.lobbyMinutes * 60;
+      if (state.currentPlayer) {
+        state.currentPlayer.quizPoints = 0;
+        state.currentPlayer.votePoints = 0;
+      }
+      state.demoPlayers.forEach((d) => { d.quizPoints = 0; d.votePoints = 0; });
+      if (state.roomId) {
+        await set(ref(db, `sidequest/rooms/${state.roomId}/quiz`), null);
+        await set(ref(db, `sidequest/rooms/${state.roomId}/quizPicks`), null);
+        await set(ref(db, `sidequest/rooms/${state.roomId}/finale`), null);
+        await set(ref(db, `sidequest/rooms/${state.roomId}/finaleVotes`), null);
+        try {
+          const pSnap = await get(ref(db, `sidequest/rooms/${state.roomId}/players`));
+          const pVal = pSnap.val() || {};
+          for (const [pid, pl] of Object.entries(pVal)) {
+            const mPts = Number(pl.missionPoints || 0);
+            await update(ref(db, `sidequest/rooms/${state.roomId}/players/${pid}`), { quizPoints: 0, votePoints: 0, points: mPts });
+          }
+        } catch (e) { console.warn('reset players pts:', e); }
+      }
+      await syncRoomConfigToFirebase(state.roomId, { lobbyEndsAt: state.lobbyMinutes === 0 ? null : Date.now() + state.lobbySecondsLeft * 1000, gameStartedAt: null, unlockAllChapters: false });
+      render(); renderAdmin();
+      showToast('Lobby nulstillet & quiz/finale ryddet ✓');
+    };
     document.querySelectorAll('.count-btn').forEach((b) => b.onclick = async () => { state.missionCount = Number(b.dataset.count); state.demoPlayers = createDemoPlayers(state.themeId, state.missionCount); if (state.currentPlayer) { state.currentPlayer.missions = dealHand(state.themeId, state.missionCount); state.currentPlayer.swapsLeft = state.swapsEnabled ? state.maxSwaps : 0; await syncPlayerToFirebase(state.roomId, state.currentPlayer); } await syncRoomConfigToFirebase(state.roomId); render(); renderAdmin(); });
     document.querySelectorAll('.mins-btn').forEach((b) => b.onclick = async () => {
       state.lobbyMinutes = Number(b.dataset.mins);
@@ -2806,6 +3011,18 @@
       renderPodiumView();
     };
     document.getElementById('podium-go-lb-btn').onclick = () => { state.activeTab = 'leaderboard'; render(); };
+
+    document.getElementById('admin-pin-change-btn').onclick = async () => {
+      if (!state.roomId || !state.isHost) return;
+      const next = window.prompt('Indtast ny 4-cifret værts-PIN (f.eks. 1234):', state.hostPin || '');
+      if (next === null) return;
+      const clean = next.trim().replace(/[^0-9]/g, '').slice(0, 6);
+      if (clean.length < 4) { showToast('PIN skal være mindst 4 cifre'); return; }
+      state.hostPin = clean;
+      await syncRoomConfigToFirebase(state.roomId, { hostPin: clean });
+      renderAdmin();
+      showToast(`Ny værts-PIN gemt: ${clean} 🔒`);
+    };
 
     render();
   </script>
