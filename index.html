@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SideQuest (v09) — Social Party Game</title>
+  <title>SideQuest (v11) — Social Party Game</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -206,7 +206,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1">
             <h1 class="text-[13px] font-extrabold tracking-tight whitespace-nowrap sm:text-base">SideQuest</h1>
-            <span id="app-version" class="brand-ver">v09</span>
+            <span id="app-version" class="brand-ver">v11</span>
             <span id="phase-badge" class="hidden shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:inline-block" style="background: var(--accent-soft); color: var(--accent);">LOBBY</span>
           </div>
           <p id="header-theme-name" class="truncate text-[10px] font-medium sm:text-[11px]" style="color: var(--text-muted);">Sølvbryllup</p>
@@ -354,6 +354,13 @@
           </p>
         </div>
 
+        <div id="chapter-banner" class="glass hidden rounded-2xl px-4 py-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="chapter-title" class="font-extrabold uppercase tracking-wider" style="color: var(--accent);">Kapitel 1 · Velkomstskål</span>
+            <span id="chapter-clock" class="font-bold tabular-nums" style="color: var(--text-secondary);">00:00 / 90:00</span>
+          </div>
+          <p id="chapter-next-hint" class="mt-1 text-[11px]" style="color: var(--text-muted);">Næste bølge missioner låses op om 30:00.</p>
+        </div>
         <div id="missions-list" class="space-y-3"></div>
       </section>
 
@@ -470,6 +477,19 @@
           </div>
         </div>
         <div>
+          <label class="mb-2 block text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Spilvarighed &amp; etaper (Kapitel-oplåsning)</label>
+          <div class="grid grid-cols-4 gap-2">
+            <button data-duration="30" class="dur-btn elevated rounded-xl py-2 text-xs font-extrabold transition">30 min</button>
+            <button data-duration="60" class="dur-btn elevated rounded-xl py-2 text-xs font-extrabold transition">60 min</button>
+            <button data-duration="90" class="dur-btn elevated rounded-xl py-2 text-xs font-extrabold transition">90 min</button>
+            <button data-duration="120" class="dur-btn elevated rounded-xl py-2 text-xs font-extrabold transition">120 min</button>
+          </div>
+          <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <p id="admin-duration-preview" class="text-[11px]" style="color: var(--text-muted);">Kapitel 1 ved 0 min · Kapitel 2 ved 30 min · Kapitel 3 ved 60 min</p>
+            <button id="admin-unlock-all-btn" type="button" class="elevated rounded-xl px-3 py-1.5 text-[11px] font-extrabold hover:opacity-85">🔓 Lås alle op nu</button>
+          </div>
+        </div>
+        <div>
           <div class="mb-2 flex items-center justify-between">
             <label id="admin-reveal-label" class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Afslør navn når missioner tilbage ≤</label>
             <span id="admin-reveal-val" class="accent-outline rounded-lg px-2.5 py-0.5 text-xs font-extrabold">3</span>
@@ -508,7 +528,7 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getDatabase, ref, get, set, update, remove, onValue } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
 
-    const APP_VERSION = 'v09';
+    const APP_VERSION = 'v11';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     const firebaseConfig = {
@@ -625,7 +645,7 @@
 
     let state = {
       lang: 'da', themeId: 'silver', missionCount: 5, lobbyMinutes: 10, lobbySecondsLeft: 600,
-      phase: 'lobby', revealThreshold: 3, maxSwaps: MAX_SWAPS, swapsEnabled: true,
+      phase: 'lobby', gameDurationMinutes: 90, gameStartedAt: null, unlockAllChapters: false, revealThreshold: 3, maxSwaps: MAX_SWAPS, swapsEnabled: true,
       activeTab: 'missions', showAllLb: false,
       selectedZodiacId: 'monkey', currentPlayer: null, roomId: null, isHost: false, hostParticipates: true,
       demoPlayers: createDemoPlayers('silver', 5)
@@ -682,6 +702,9 @@
           phase: state.phase,
           missionCount: state.missionCount,
           lobbyMinutes: state.lobbyMinutes,
+          gameDurationMinutes: state.gameDurationMinutes,
+          gameStartedAt: state.gameStartedAt,
+          unlockAllChapters: state.unlockAllChapters,
           revealThreshold: state.revealThreshold,
           maxSwaps: state.maxSwaps,
           swapsEnabled: state.swapsEnabled,
@@ -719,6 +742,9 @@
         hadRoom = true;
         if (cfg.phase && (cfg.phase === 'lobby' || cfg.phase === 'active')) state.phase = cfg.phase;
         if (typeof cfg.revealThreshold === 'number') state.revealThreshold = cfg.revealThreshold;
+        if (typeof cfg.gameDurationMinutes === 'number') state.gameDurationMinutes = cfg.gameDurationMinutes;
+        if (typeof cfg.gameStartedAt === 'number' || cfg.gameStartedAt === null) state.gameStartedAt = cfg.gameStartedAt;
+        if (typeof cfg.unlockAllChapters === 'boolean') state.unlockAllChapters = cfg.unlockAllChapters;
         if (typeof cfg.maxSwaps === 'number') state.maxSwaps = cfg.maxSwaps;
         if (typeof cfg.swapsEnabled === 'boolean') state.swapsEnabled = cfg.swapsEnabled;
         if (typeof cfg.lobbyEndsAt === 'number' && state.phase === 'lobby') {
@@ -734,7 +760,10 @@
       lobbyInterval = setInterval(() => {
         if (state.phase !== 'lobby') return;
         if (state.lobbySecondsLeft > 0) { state.lobbySecondsLeft--; updateTimerUI(); }
-        else { state.phase = 'active'; showToast(UI[state.lang].toastStarted); launchConfetti(); render(); }
+        else { state.phase = 'active'; if (!state.gameStartedAt) state.gameStartedAt = Date.now(); showToast(UI[state.lang].toastStarted); launchConfetti(); render(); }
+        if (state.phase === 'active' && state.gameStartedAt && state.lobbySecondsLeft % 15 === 0) {
+          render();
+        }
       }, 1000);
     }
 
@@ -808,6 +837,53 @@
       ZODIAC.filter((i) => i.extra).forEach((i) => pickerVn.appendChild(makeCard(i, true)));
     }
 
+    const CHAPTER_META = [
+      { title: 'Kapitel 1 · Velkomst & Skål', badge: 'AKT 1' },
+      { title: 'Kapitel 2 · Bordets Hemmeligheder', badge: 'AKT 2' },
+      { title: 'Kapitel 3 · Finale & Legender', badge: 'AKT 3' }
+    ];
+
+    function getUnlockedMissionCount(totalMissions) {
+      if (state.phase !== 'active') return 0;
+      if (state.unlockAllChapters || !state.gameStartedAt) return totalMissions;
+      const elapsedSec = Math.max(0, Math.floor((Date.now() - state.gameStartedAt) / 1000));
+      const totalSec = Math.max(60, state.gameDurationMinutes * 60);
+      const waveSec = totalSec / 3;
+      if (elapsedSec < waveSec) return Math.min(totalMissions, Math.max(1, Math.ceil(totalMissions * 0.4)));
+      if (elapsedSec < waveSec * 2) return Math.min(totalMissions, Math.max(2, Math.ceil(totalMissions * 0.75)));
+      return totalMissions;
+    }
+
+    function getChapterInfo(totalMissions) {
+      const unlocked = getUnlockedMissionCount(totalMissions);
+      const totalSec = Math.max(60, state.gameDurationMinutes * 60);
+      const elapsedSec = (state.phase === 'active' && state.gameStartedAt)
+        ? Math.min(totalSec, Math.max(0, Math.floor((Date.now() - state.gameStartedAt) / 1000)))
+        : 0;
+      const waveSec = totalSec / 3;
+      let waveIdx = 0;
+      let nextUnlockSec = Math.ceil(waveSec);
+      if (elapsedSec >= waveSec * 2) {
+        waveIdx = 2;
+        nextUnlockSec = 0;
+      } else if (elapsedSec >= waveSec) {
+        waveIdx = 1;
+        nextUnlockSec = Math.ceil(waveSec * 2 - elapsedSec);
+      } else {
+        nextUnlockSec = Math.ceil(waveSec - elapsedSec);
+      }
+      const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      return {
+        unlocked,
+        waveIdx,
+        meta: CHAPTER_META[waveIdx],
+        clock: `${fmt(elapsedSec)} / ${fmt(totalSec)}`,
+        nextHint: nextUnlockSec > 0
+          ? `Næste bølge missioner låses op om ${fmt(nextUnlockSec)}.`
+          : 'Alle kapitler er låst op — tid til finalen!'
+      };
+    }
+
     function renderLobbyAndMissions() {
       const t = UI[state.lang], p = state.currentPlayer;
       if (!p) return;
@@ -858,8 +934,17 @@
       document.getElementById('all-done-banner').textContent = t.allDone;
       document.getElementById('all-done-banner').classList.toggle('hidden', remaining > 0);
 
+      const chInfo = getChapterInfo(p.missions.length);
+      const chBanner = document.getElementById('chapter-banner');
+      if (chBanner) {
+        chBanner.classList.toggle('hidden', state.phase !== 'active');
+        document.getElementById('chapter-title').textContent = `${chInfo.meta.title} (${chInfo.unlocked}/${p.missions.length} åbne)`;
+        document.getElementById('chapter-clock').textContent = chInfo.clock;
+        document.getElementById('chapter-next-hint').textContent = chInfo.nextHint;
+      }
       const list = document.getElementById('missions-list'); list.innerHTML = '';
       p.missions.forEach((pm, idx) => {
+        const isWaveLocked = state.phase === 'active' && idx >= chInfo.unlocked;
         const meta = findMission(state.themeId, pm.id); if (!meta) return;
         const wrap = document.createElement('div'); wrap.className = 'flip-wrapper';
         const inner = document.createElement('div'); inner.id = `mission-card-${idx}`; inner.className = 'flip-inner glass rounded-2xl p-4 transition';
@@ -875,7 +960,8 @@
           evHtml = meta.ev === 'photo' ? `<img src="${pm.evidence}" class="mt-3 h-24 w-auto rounded-xl border object-cover" style="border-color: var(--success);" />` : `<p class="mt-2.5 rounded-xl px-3 py-1.5 text-xs font-semibold" style="background: var(--success-soft); color: var(--success);">${meta.ev === 'witness' ? t.witnessPrefix : t.answerPrefix}: ${escapeHtml(pm.evidence)}</p>`;
         }
 
-        inner.innerHTML = `<div class="flex items-start justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><span class="rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider" style="${needsEv ? 'background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);' : 'background: var(--badge-bg); color: var(--text-secondary);'}">${t.evLabels[meta.ev]}</span><span class="text-[11px] font-bold" style="color: var(--text-muted);">#${idx + 1}</span>${pm.swapped ? `<span class="rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase" style="background: var(--badge-bg); color: var(--text-secondary);">🔄</span>` : ''}</div>${(state.phase === 'lobby' && state.swapsEnabled && !pm.done) ? `<button type="button" data-swap-idx="${idx}" ${p.swapsLeft > 0 ? '' : 'disabled'} class="elevated rounded-xl px-3 py-1 text-xs font-bold disabled:opacity-35">🔄 ${t.btnSwap}</button>` : ''}</div><p class="mt-2 text-sm font-semibold leading-snug sm:text-[15px] ${pm.done ? 'line-through opacity-75' : ''}">${escapeHtml(meta[state.lang])}</p>${evHtml}<div class="mt-3.5">${state.phase === 'lobby' ? `<div class="elevated rounded-xl py-2 text-center text-xs font-bold" style="color: var(--text-muted);">🔒 ${t.lockedUntilStart}</div>` : `<button type="button" data-toggle-idx="${idx}" ${(!pm.done && !canComplete) ? 'disabled' : ''} class="w-full rounded-xl py-2.5 text-sm font-extrabold transition ${pm.done ? '' : 'accent-btn'}" style="${pm.done ? 'background: var(--success-soft); color: var(--success); border: 1px solid rgba(34,197,94,0.45);' : ''}">${pm.done ? t.btnCompleted : (needsEv && !hasEv ? t.evidenceRequired : t.btnComplete)}</button>`}</div>`;
+        const waveBadge = idx < Math.ceil(p.missions.length * 0.4) ? 'AKT 1' : (idx < Math.ceil(p.missions.length * 0.75) ? 'AKT 2' : 'AKT 3');
+        inner.innerHTML = `<div class="flex items-start justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><span class="rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider" style="${needsEv ? 'background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);' : 'background: var(--badge-bg); color: var(--text-secondary);'}">${t.evLabels[meta.ev]}</span><span class="rounded-md px-1.5 py-0.5 text-[9px] font-extrabold uppercase" style="background: var(--badge-bg); color: var(--text-secondary);">${waveBadge}</span><span class="text-[11px] font-bold" style="color: var(--text-muted);">#${idx + 1}</span>${pm.swapped ? `<span class="rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase" style="background: var(--badge-bg); color: var(--text-secondary);">🔄</span>` : ''}</div>${(state.phase === 'lobby' && state.swapsEnabled && !pm.done) ? `<button type="button" data-swap-idx="${idx}" ${p.swapsLeft > 0 ? '' : 'disabled'} class="elevated rounded-xl px-3 py-1 text-xs font-bold disabled:opacity-35">🔄 ${t.btnSwap}</button>` : ''}</div><p class="mt-2 text-sm font-semibold leading-snug sm:text-[15px] ${pm.done ? 'line-through opacity-75' : ''} ${isWaveLocked ? 'opacity-60' : ''}">${escapeHtml(meta[state.lang])}</p>${isWaveLocked ? '' : evHtml}<div class="mt-3.5">${state.phase === 'lobby' ? `<div class="elevated rounded-xl py-2 text-center text-xs font-bold" style="color: var(--text-muted);">🔒 ${t.lockedUntilStart}</div>` : (isWaveLocked ? `<div class="elevated rounded-xl py-2 text-center text-xs font-bold" style="color: var(--text-muted);">⏳ Låses op i næste kapitel (${state.gameDurationMinutes} min-spil)</div>` : `<button type="button" data-toggle-idx="${idx}" ${(!pm.done && !canComplete) ? 'disabled' : ''} class="w-full rounded-xl py-2.5 text-sm font-extrabold transition ${pm.done ? '' : 'accent-btn'}" style="${pm.done ? 'background: var(--success-soft); color: var(--success); border: 1px solid rgba(34,197,94,0.45);' : ''}">${pm.done ? t.btnCompleted : (needsEv && !hasEv ? t.evidenceRequired : t.btnComplete)}</button>`)}</div>`;
         wrap.appendChild(inner); list.appendChild(wrap);
       });
 
@@ -1002,6 +1088,16 @@
         btn.style.background = active ? 'linear-gradient(135deg, var(--accent), var(--accent-2))' : 'var(--bg-elevated)';
         btn.style.color = active ? 'var(--accent-text)' : 'var(--text-primary)';
       });
+      document.querySelectorAll('.dur-btn').forEach((btn) => {
+        const active = Number(btn.dataset.duration) === state.gameDurationMinutes;
+        btn.style.background = active ? 'linear-gradient(135deg, var(--accent), var(--accent-2))' : 'var(--bg-elevated)';
+        btn.style.color = active ? 'var(--accent-text)' : 'var(--text-primary)';
+      });
+      const durPrev = document.getElementById('admin-duration-preview');
+      if (durPrev) {
+        const step = Math.round(state.gameDurationMinutes / 3);
+        durPrev.textContent = `Kapitel 1 ved 0 min · Kapitel 2 ved ${step} min · Kapitel 3 ved ${step * 2} min`;
+      }
 
       const grid = document.getElementById('admin-theme-grid'); grid.innerHTML = '';
       Object.values(THEMES).forEach((th) => {
@@ -1131,8 +1227,8 @@
     const closeAdmin = () => { document.getElementById('admin-modal').classList.add('hidden'); document.getElementById('admin-modal').classList.remove('flex'); };
     document.getElementById('close-admin-modal').onclick = closeAdmin;
     document.getElementById('done-admin-btn').onclick = closeAdmin;
-    document.getElementById('admin-start-now-btn').onclick = async () => { state.phase = 'active'; state.lobbySecondsLeft = 0; await syncRoomConfigToFirebase(state.roomId, { lobbyEndsAt: null }); render(); renderAdmin(); launchConfetti(80); showToast(UI[state.lang].toastStarted); };
-    document.getElementById('admin-reset-lobby-btn').onclick = async () => { state.phase = 'lobby'; state.lobbySecondsLeft = state.lobbyMinutes * 60; await syncRoomConfigToFirebase(state.roomId, { lobbyEndsAt: Date.now() + state.lobbySecondsLeft * 1000 }); render(); renderAdmin(); };
+    document.getElementById('admin-start-now-btn').onclick = async () => { state.phase = 'active'; state.lobbySecondsLeft = 0; state.gameStartedAt = Date.now(); await syncRoomConfigToFirebase(state.roomId, { lobbyEndsAt: null, gameStartedAt: state.gameStartedAt }); render(); renderAdmin(); launchConfetti(80); showToast(UI[state.lang].toastStarted); };
+    document.getElementById('admin-reset-lobby-btn').onclick = async () => { state.phase = 'lobby'; state.unlockAllChapters = false; state.lobbySecondsLeft = state.lobbyMinutes * 60; await syncRoomConfigToFirebase(state.roomId, { lobbyEndsAt: Date.now() + state.lobbySecondsLeft * 1000 }); render(); renderAdmin(); };
     document.querySelectorAll('.count-btn').forEach((b) => b.onclick = async () => { state.missionCount = Number(b.dataset.count); state.demoPlayers = createDemoPlayers(state.themeId, state.missionCount); if (state.currentPlayer) { state.currentPlayer.missions = dealHand(state.themeId, state.missionCount); state.currentPlayer.swapsLeft = MAX_SWAPS; await syncPlayerToFirebase(state.roomId, state.currentPlayer); } render(); renderAdmin(); });
     document.querySelectorAll('.mins-btn').forEach((b) => b.onclick = async () => {
       state.lobbyMinutes = Number(b.dataset.mins);
@@ -1151,6 +1247,17 @@
       state.swapsEnabled = e.target.checked;
       await syncRoomConfigToFirebase(state.roomId);
       render(); renderAdmin();
+    };
+    document.querySelectorAll('.dur-btn').forEach((b) => b.onclick = async () => {
+      state.gameDurationMinutes = Number(b.dataset.duration);
+      await syncRoomConfigToFirebase(state.roomId);
+      render(); renderAdmin();
+    });
+    document.getElementById('admin-unlock-all-btn').onclick = async () => {
+      state.unlockAllChapters = true;
+      await syncRoomConfigToFirebase(state.roomId, { unlockAllChapters: true });
+      render(); renderAdmin();
+      showToast('Alle kapitler er låst op nu!');
     };
     document.getElementById('admin-reveal-range').oninput = (e) => { state.revealThreshold = Number(e.target.value); document.getElementById('admin-reveal-val').textContent = state.revealThreshold; render(); };
     document.getElementById('admin-host-play-toggle').onchange = async (e) => {
