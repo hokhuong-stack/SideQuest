@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SideQuest (v11) — Social Party Game</title>
+  <title>SideQuest (v12) — Social Party Game</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -206,7 +206,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1">
             <h1 class="text-[13px] font-extrabold tracking-tight whitespace-nowrap sm:text-base">SideQuest</h1>
-            <span id="app-version" class="brand-ver">v11</span>
+            <span id="app-version" class="brand-ver">v12</span>
             <span id="phase-badge" class="hidden shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:inline-block" style="background: var(--accent-soft); color: var(--accent);">LOBBY</span>
           </div>
           <p id="header-theme-name" class="truncate text-[10px] font-medium sm:text-[11px]" style="color: var(--text-muted);">Sølvbryllup</p>
@@ -514,8 +514,18 @@
             <button data-swaps="5" class="swaps-btn elevated flex-1 rounded-xl py-2 text-xs font-extrabold transition">5 byt</button>
           </div>
         </div>
+        <div class="elevated flex items-center justify-between gap-3 rounded-2xl p-3.5">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent);">Demo-spillere (test)</p>
+            <p class="text-[11px]" style="color: var(--text-muted);">Slå fiktive test-spillere til eller fra, når du prøver rummet af</p>
+          </div>
+          <label class="relative inline-flex cursor-pointer items-center">
+            <input id="admin-demo-toggle" type="checkbox" class="peer sr-only" />
+            <div class="h-6 w-11 rounded-full bg-black/30 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-amber-500 peer-checked:after:translate-x-full"></div>
+          </label>
+        </div>
         <div class="flex flex-wrap items-center justify-between gap-2 border-t pt-4" style="border-color: var(--border);">
-          <button id="admin-sim-progress-btn" class="elevated rounded-xl px-3.5 py-2 text-xs font-bold hover:opacity-90">+ Simuler demo-fremgang</button>
+          <button id="admin-sim-progress-btn" class="elevated rounded-xl px-3.5 py-2 text-xs font-bold hover:opacity-90 disabled:opacity-40">+ Simuler demo-fremgang</button>
           <button id="done-admin-btn" class="accent-btn rounded-xl px-5 py-2 text-xs font-extrabold">Færdig</button>
         </div>
       </div>
@@ -528,7 +538,7 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getDatabase, ref, get, set, update, remove, onValue } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
 
-    const APP_VERSION = 'v11';
+    const APP_VERSION = 'v12';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     const firebaseConfig = {
@@ -646,7 +656,7 @@
     let state = {
       lang: 'da', themeId: 'silver', missionCount: 5, lobbyMinutes: 10, lobbySecondsLeft: 600,
       phase: 'lobby', gameDurationMinutes: 90, gameStartedAt: null, unlockAllChapters: false, revealThreshold: 3, maxSwaps: MAX_SWAPS, swapsEnabled: true,
-      activeTab: 'missions', showAllLb: false,
+      activeTab: 'missions', showAllLb: false, demoEnabled: false,
       selectedZodiacId: 'monkey', currentPlayer: null, roomId: null, isHost: false, hostParticipates: true,
       demoPlayers: createDemoPlayers('silver', 5)
     };
@@ -896,7 +906,7 @@
         document.getElementById('lobby-sub').textContent = t.lobbySub;
         document.getElementById('lobby-timer-sub').textContent = t.lobbyTimerSub;
         updateTimerUI();
-        const others = firebasePlayers.length > 0 ? firebasePlayers : state.demoPlayers;
+        const others = firebasePlayers.length > 0 ? firebasePlayers : (state.demoEnabled ? state.demoPlayers : []);
         const allPlayers = [...others, p];
         document.getElementById('lobby-player-count').textContent = t.playersReady(allPlayers.length);
         const grid = document.getElementById('lobby-avatar-grid'); grid.innerHTML = '';
@@ -1009,7 +1019,7 @@
     }
 
     function getSortedLeaderboard() {
-      const others = firebasePlayers.length > 0 ? firebasePlayers : state.demoPlayers;
+      const others = firebasePlayers.length > 0 ? firebasePlayers : (state.demoEnabled ? state.demoPlayers : []);
       const all = [...others]; if (state.currentPlayer) all.push(state.currentPlayer);
       return all.map((p) => {
         const done = p.missions.filter((m) => m.done).length, total = p.missions.length || 1;
@@ -1069,6 +1079,10 @@
       document.getElementById('done-admin-btn').textContent = t.doneBtn;
       const hostToggle = document.getElementById('admin-host-play-toggle');
       if (hostToggle) hostToggle.checked = Boolean(state.hostParticipates);
+      const demoToggle = document.getElementById('admin-demo-toggle');
+      if (demoToggle) demoToggle.checked = Boolean(state.demoEnabled);
+      const simBtn = document.getElementById('admin-sim-progress-btn');
+      if (simBtn) simBtn.disabled = !state.demoEnabled;
 
       document.querySelectorAll('.count-btn').forEach((btn) => {
         const active = Number(btn.dataset.count) === state.missionCount;
@@ -1285,7 +1299,21 @@
       renderAdmin();
       showToast(state.hostParticipates ? 'Du deltager nu i spillet!' : 'Vært sat til tilskuertilstand');
     };
-    document.getElementById('admin-sim-progress-btn').onclick = () => { state.demoPlayers.forEach((p) => { const n = p.missions.find((m) => !m.done); if (n) { n.done = true; n.doneAt = Date.now(); p.updatedAt = Date.now(); } }); render(); showToast(UI[state.lang].toastSim); };
+    document.getElementById('admin-demo-toggle').onchange = (e) => {
+      state.demoEnabled = e.target.checked;
+      if (state.demoEnabled && (!state.demoPlayers || state.demoPlayers.length === 0)) {
+        state.demoPlayers = createDemoPlayers(state.themeId, state.missionCount);
+      }
+      render();
+      renderAdmin();
+      showToast(state.demoEnabled ? 'Demo-spillere slået til' : 'Demo-spillere slået fra');
+    };
+    document.getElementById('admin-sim-progress-btn').onclick = () => {
+      if (!state.demoEnabled) { showToast('Slå demo-spillere til først'); return; }
+      state.demoPlayers.forEach((p) => { const n = p.missions.find((m) => !m.done); if (n) { n.done = true; n.doneAt = Date.now(); p.updatedAt = Date.now(); } });
+      render();
+      showToast(UI[state.lang].toastSim);
+    };
 
     render();
   </script>
