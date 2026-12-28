@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SideQuest</title>
+  <title>SideQuest (vA-04)</title>
   <style>
     :root {
       --bg: #f8f5ef;
@@ -16,7 +16,7 @@
       --accent-soft: #cbb06a;
       --border: #dfd3bd;
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, sans-serif;
@@ -46,7 +46,25 @@
       padding-bottom: 14px;
       margin-bottom: 18px;
     }
-    h1 { margin: 4px 0 0; font-size: 1.55rem; letter-spacing: 0.02em; }
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    h1 { margin: 0; font-size: 1.55rem; letter-spacing: 0.02em; }
+    .brand-ver {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+      padding: 2px 7px;
+      border-radius: 999px;
+      line-height: 1.2;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
     .badge {
       display: inline-block;
       padding: 4px 10px;
@@ -89,30 +107,46 @@
     }
     .avatars {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
       gap: 10px;
       margin-bottom: 18px;
     }
     .avatar-btn {
       background: var(--surface);
       color: var(--ink);
-      border: 1px solid var(--border);
+      border: 2px solid var(--border);
       border-radius: 14px;
-      padding: 10px 8px;
-      font-size: 0.85rem;
+      padding: 10px 6px 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       gap: 6px;
+      transition: transform .12s, border-color .15s, background .15s, box-shadow .15s;
     }
-    .avatar-btn svg {
-      width: 48px;
-      height: 48px;
+    .avatar-btn:hover {
+      transform: scale(1.03);
     }
     .avatar-btn.active {
       border-color: var(--accent);
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent), 0 4px 14px rgba(0,0,0,0.12);
       background: var(--champagne);
+      transform: scale(1.04);
+    }
+    .av-img {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.28));
+    }
+    .av-emoji {
+      font-size: 2.35rem;
+      line-height: 1.1;
+      display: block;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
     }
     .grid-2 {
       display: grid;
@@ -127,8 +161,9 @@
     }
     .status { font-size: 0.9rem; color: var(--muted); margin-top: 8px; }
     ul { padding-left: 0; margin: 8px 0 0; list-style: none; }
-    .player-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-    .player-row svg { width: 24px; height: 24px; flex: 0 0 auto; }
+    .player-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .player-row .av-img { width: 28px; height: 28px; }
+    .player-row .av-emoji { font-size: 1.35rem; }
   </style>
 </head>
 <body>
@@ -136,7 +171,10 @@
     <div class="top">
       <div>
         <span class="badge" id="themeBadge">Sølvbryllup · 25 år</span>
-        <h1 id="titleText">SideQuest</h1>
+        <div class="title-row">
+          <h1 id="titleText">SideQuest</h1>
+          <span class="brand-ver" id="appVersion">vA-04</span>
+        </div>
       </div>
       <div class="controls">
         <select id="themeSelect" aria-label="Theme"></select>
@@ -182,6 +220,8 @@
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getDatabase, ref, set, update, onValue } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
+
+    const APP_VERSION = 'vA-04';
 
     const firebaseConfig = {
       apiKey: "AIzaSyDDAAtgnz-KBbD0EGUe6jK867XGx_rdSAU",
@@ -260,20 +300,20 @@
     };
 
     const AVATAR_META = {
-      rat:     { fill: '#c8cdd6', accent: '#f3b6c6', da: 'Rotte',       vi: 'Tý (Chuột)',   en: 'Rat' },
-      ox:      { fill: '#9d765a', accent: '#e8dcc6', da: 'Okse',        vi: 'Sửu (Trâu)',   en: 'Ox' },
-      tiger:   { fill: '#f29938', accent: '#3d2b1f', da: 'Tiger',       vi: 'Dần (Hổ)',     en: 'Tiger' },
-      rabbit:  { fill: '#f6ebe5', accent: '#f2a7b8', da: 'Kanin',       vi: 'Mão (Mèo)',    en: 'Rabbit' },
-      dragon:  { fill: '#57b88d', accent: '#e7c65a', da: 'Drage',       vi: 'Thìn (Rồng)',  en: 'Dragon' },
-      snake:   { fill: '#75b784', accent: '#e06d7d', da: 'Slange',      vi: 'Tỵ (Rắn)',     en: 'Snake' },
-      horse:   { fill: '#8c5a3c', accent: '#39322e', da: 'Hest',        vi: 'Ngọ (Ngựa)',   en: 'Horse' },
-      goat:    { fill: '#f2efe9', accent: '#b89446', da: 'Ged',         vi: 'Mùi (Dê)',     en: 'Goat' },
-      monkey:  { fill: '#b77b4c', accent: '#f2d3b3', da: 'Abe',         vi: 'Thân (Khỉ)',   en: 'Monkey' },
-      rooster: { fill: '#f7d24b', accent: '#d94b4b', da: 'Hane',        vi: 'Dậu (Gà)',     en: 'Rooster' },
-      dog:     { fill: '#cfa06b', accent: '#5a3b26', da: 'Hund',        vi: 'Tuất (Chó)',    en: 'Dog' },
-      pig:     { fill: '#f5b3c4', accent: '#d97b93', da: 'Gris',        vi: 'Hợi (Lợn)',    en: 'Pig' },
-      cat:     { fill: '#f4b168', accent: '#fff4e4', da: 'Kat',         vi: 'Mèo (VN)',     en: 'Cat (VN)' },
-      buffalo: { fill: '#6f7782', accent: '#d4dbe3', da: 'Vandbøffel',  vi: 'Trâu (VN)',    en: 'Buffalo (VN)' }
+      rat:     { emoji: '🐭', da: 'Rotte',       vi: 'Tý (Chuột)',   en: 'Rat' },
+      ox:      { emoji: '🐮', da: 'Okse',        vi: 'Sửu (Trâu)',   en: 'Ox' },
+      tiger:   { emoji: '🐯', da: 'Tiger',       vi: 'Dần (Hổ)',     en: 'Tiger' },
+      rabbit:  { emoji: '🐰', da: 'Kanin',       vi: 'Mão (Mèo)',    en: 'Rabbit' },
+      dragon:  { emoji: '🐲', da: 'Drage',       vi: 'Thìn (Rồng)',  en: 'Dragon' },
+      snake:   { emoji: '🐍', da: 'Slange',      vi: 'Tỵ (Rắn)',     en: 'Snake' },
+      horse:   { emoji: '🐴', da: 'Hest',        vi: 'Ngọ (Ngựa)',   en: 'Horse' },
+      goat:    { emoji: '🐐', da: 'Ged',         vi: 'Mùi (Dê)',     en: 'Goat' },
+      monkey:  { emoji: '🐵', da: 'Abe',         vi: 'Thân (Khỉ)',   en: 'Monkey' },
+      rooster: { emoji: '🐓', da: 'Hane',        vi: 'Dậu (Gà)',     en: 'Rooster' },
+      dog:     { emoji: '🐶', da: 'Hund',        vi: 'Tuất (Chó)',   en: 'Dog' },
+      pig:     { emoji: '🐷', da: 'Gris',        vi: 'Hợi (Lợn)',    en: 'Pig' },
+      cat:     { emoji: '🐱', da: 'Kat',         vi: 'Mèo (VN)',     en: 'Cat (VN)' },
+      buffalo: { emoji: '🐃', da: 'Vandbøffel',  vi: 'Trâu (VN)',    en: 'Buffalo (VN)' }
     };
 
     const AVATAR_ORDER = [
@@ -285,25 +325,13 @@
 
     const ZODIAC_CYCLE = ['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'goat', 'monkey', 'rooster', 'dog', 'pig'];
 
-    function svgAvatar(id) {
+    function avatarSrc(id) {
+      return `avatars/${id}.png`;
+    }
+
+    function avatarMarkup(id) {
       const m = AVATAR_META[id] || AVATAR_META.cat;
-      const extraEar = id === 'rabbit'
-        ? `<ellipse cx="22" cy="14" rx="5" ry="13" fill="${m.fill}" stroke="#24211d" stroke-width="2"/><ellipse cx="42" cy="14" rx="5" ry="13" fill="${m.fill}" stroke="#24211d" stroke-width="2"/>`
-        : id === 'cat'
-        ? `<polygon points="15,28 21,11 30,24" fill="${m.fill}" stroke="#24211d" stroke-width="2"/><polygon points="49,28 43,11 34,24" fill="${m.fill}" stroke="#24211d" stroke-width="2"/>`
-        : id === 'buffalo'
-        ? `<path d="M14,27 C6,18 11,10 22,20" fill="none" stroke="${m.accent}" stroke-width="5" stroke-linecap="round"/><path d="M50,27 C58,18 53,10 42,20" fill="none" stroke="${m.accent}" stroke-width="5" stroke-linecap="round"/>`
-        : `<circle cx="18" cy="20" r="7" fill="${m.fill}" stroke="#24211d" stroke-width="2"/><circle cx="46" cy="20" r="7" fill="${m.fill}" stroke="#24211d" stroke-width="2"/>`;
-      return `
-        <svg viewBox="0 0 64 64" aria-hidden="true">
-          ${extraEar}
-          <circle cx="32" cy="35" r="20" fill="${m.fill}" stroke="#24211d" stroke-width="2.2"/>
-          <circle cx="25" cy="33" r="2.6" fill="#24211d"/>
-          <circle cx="39" cy="33" r="2.6" fill="#24211d"/>
-          <circle cx="32" cy="39" r="3.4" fill="${m.accent}"/>
-          <path d="M27,44 Q32,48 37,44" fill="none" stroke="#24211d" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-      `;
+      return `<img class="av-img" src="${avatarSrc(id)}" alt="${m.da}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span class="av-emoji" style="display:none">${m.emoji}</span>`;
     }
 
     const I18N = {
@@ -353,6 +381,8 @@
     const playerId = localStorage.getItem('sq_pid') || ('p_' + Math.random().toString(36).slice(2, 8));
     localStorage.setItem('sq_pid', playerId);
 
+    document.getElementById('appVersion').textContent = APP_VERSION;
+
     const themeSelect = document.getElementById('themeSelect');
     const avatarGrid = document.getElementById('avatarGrid');
     const roomInput = document.getElementById('roomInput');
@@ -378,7 +408,7 @@
         document.documentElement.style.setProperty(k, v);
       });
       document.getElementById('themeBadge').textContent = theme[currentLang] || theme.da;
-      document.title = `SideQuest — ${theme[currentLang] || theme.da}`;
+      document.title = `SideQuest — ${theme[currentLang] || theme.da} (${APP_VERSION})`;
       populateThemeOptions();
     }
 
@@ -389,7 +419,7 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'avatar-btn' + (id === selectedAvatar ? ' active' : '');
-        btn.innerHTML = `${svgAvatar(id)}<span>${meta[currentLang] || meta.da}</span>`;
+        btn.innerHTML = `${avatarMarkup(id)}<span>${meta[currentLang] || meta.da}</span>`;
         btn.onclick = () => {
           selectedAvatar = id;
           renderAvatars();
@@ -405,7 +435,7 @@
         const meta = AVATAR_META[p.avatar] || AVATAR_META.cat;
         const li = document.createElement('li');
         li.className = 'player-row';
-        li.innerHTML = `${svgAvatar(p.avatar)}<span><strong>${p.name}</strong> · ${meta[currentLang] || meta.da}</span>`;
+        li.innerHTML = `${avatarMarkup(p.avatar)}<span><strong>${p.name}</strong> · ${meta[currentLang] || meta.da}</span>`;
         list.appendChild(li);
       });
     }
