@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SideQuest (v23) — Social Party Game</title>
+  <title>SideQuest (v26) — Social Party Game</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -268,7 +268,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1">
             <h1 class="text-[13px] font-extrabold tracking-tight whitespace-nowrap sm:text-base">SideQuest</h1>
-            <span id="app-version" class="brand-ver">v23</span>
+            <span id="app-version" class="brand-ver">v26</span>
             <span id="phase-badge" class="hidden shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:inline-block" style="background: var(--accent-soft); color: var(--accent);">LOBBY</span>
           </div>
           <p id="header-theme-name" class="truncate text-[10px] font-medium sm:text-[11px]" style="color: var(--text-muted);">Alm. fest</p>
@@ -510,9 +510,9 @@
         <div class="glass rounded-3xl p-5 sm:p-6">
           <div class="mb-4 flex flex-wrap items-start justify-between gap-2">
             <div>
-              <span class="rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider" style="background: var(--accent-soft); color: var(--accent);">RUNDE 3 · FINALE · +10 PT PR. STEMME</span>
-              <h2 class="mt-1 text-lg font-extrabold sm:text-xl">Stem på det bedste foto (Top 5)</h2>
-              <p class="mt-0.5 text-xs" style="color: var(--text-secondary);">Alle billeder er anonyme — navne afsløres først på vinder-podiet! Du kan ikke stemme på dig selv.</p>
+              <span id="voting-badge" class="rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider" style="background: var(--accent-soft); color: var(--accent);">RUNDE 3 · FINALE · +10 PT PR. STEMME</span>
+              <h2 id="voting-title" class="mt-1 text-lg font-extrabold sm:text-xl">Stem på det bedste foto (Top 5)</h2>
+              <p id="voting-sub" class="mt-0.5 text-xs" style="color: var(--text-secondary);">Alle billeder er anonyme — navne afsløres først på vinder-podiet! Du kan ikke stemme på dig selv.</p>
             </div>
             <span id="voting-count-badge" class="accent-outline shrink-0 rounded-full px-3 py-1 text-xs font-extrabold">0 stemmer</span>
           </div>
@@ -531,10 +531,10 @@
       <section id="view-podium" class="hidden animate-in space-y-4">
         <div class="glass rounded-3xl p-5 sm:p-7 text-center">
           <div id="podium-countdown-box" class="py-8 space-y-4">
-            <span class="rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider" style="background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);">FINALEN ER AFGJORT</span>
-            <h2 class="font-display text-2xl font-bold sm:text-3xl">Vinderen afsløres om…</h2>
+            <span id="podium-cd-badge" class="rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider" style="background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);">FINALEN ER AFGJORT</span>
+            <h2 id="podium-cd-title" class="font-display text-2xl font-bold sm:text-3xl">Vinderen afsløres om…</h2>
             <p id="podium-timer-text" class="text-5xl font-black tabular-nums tracking-tight sm:text-6xl" style="color: var(--accent);">05:00</p>
-            <p class="mx-auto max-w-sm text-xs" style="color: var(--text-secondary);">Saml gæsterne og gør klar til præmieoverrækkelsen!</p>
+            <p id="podium-cd-sub" class="mx-auto max-w-sm text-xs" style="color: var(--text-secondary);">Saml gæsterne og gør klar til præmieoverrækkelsen!</p>
             <div id="podium-host-reveal-wrap" class="hidden pt-3">
               <button type="button" id="podium-reveal-now-btn" class="accent-btn rounded-2xl px-6 py-3 text-sm font-extrabold">🏆 Afslør vinder nu!</button>
             </div>
@@ -542,8 +542,8 @@
 
           <div id="podium-revealed-box" class="hidden space-y-6">
             <div>
-              <span class="rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider" style="background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);">SIDEQUEST VINDERE</span>
-              <h2 class="font-display mt-2 text-2xl font-bold sm:text-3xl">Tillykke til Top 3! 🎉</h2>
+              <span id="podium-rev-badge" class="rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider" style="background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);">SIDEQUEST VINDERE</span>
+              <h2 id="podium-rev-title" class="font-display mt-2 text-2xl font-bold sm:text-3xl">Tillykke til Top 3! 🎉</h2>
             </div>
 
             <!-- 2. plads (venstre) · 1. plads (midten) · 3. plads (højre) -->
@@ -751,7 +751,7 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getDatabase, ref, get, set, update, remove, onValue } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
 
-    const APP_VERSION = 'v23';
+    const APP_VERSION = 'v26';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     const firebaseConfig = {
@@ -888,7 +888,30 @@
           { id: 'q4', da: 'Hvilken hobby ved de færreste kollegaer, du har?', vi: 'Sở thích ít đồng nghiệp biết của bạn?', en: 'A hobby few coworkers know about?', decoys: { da: ['Løb', 'Madlavning', 'Gaming', 'Havearbejde'], vi: ['Chạy bộ', 'Nấu ăn', 'Chơi game', 'Làm vườn'], en: ['Running', 'Cooking', 'Gaming', 'Gardening'] } },
           { id: 'q5', da: 'Er du A-menneske eller B-menneske?', vi: 'Bạn là người dậy sớm hay cú đêm?', en: 'Early bird or night owl?', decoys: { da: ['Klart A-menneske', 'Klart B-menneske', 'Midt imellem', 'Kun efter kaffe'], vi: ['Dậy sớm', 'Cú đêm', 'Ở giữa', 'Chỉ tỉnh sau cà phê'], en: ['Early bird', 'Night owl', 'In between', 'Only after coffee'] } },
           { id: 'q6', da: 'Hvor gik din bedste ferie hen?', vi: 'Kỳ nghỉ tuyệt nhất của bạn ở đâu?', en: 'Where was your best vacation?', decoys: { da: ['Italien', 'Thailand', 'USA', 'Spanien'], vi: ['Ý', 'Thái Lan', 'Mỹ', 'Tây Ban Nha'], en: ['Italy', 'Thailand', 'USA', 'Spain'] } },
-          { id: 'q7', da: 'Hvilken superkraft ville hjælpe dig mest på jobbet?', vi: 'Siêu năng lực giúp ích nhất trong công việc?', en: 'Superpower that helps most at work?', decoys: { da: ['Stoppe tiden', 'Læse tanker', 'Teleportere', 'Kloning'], vi: ['Dừng thời gian', 'Đọc suy nghĩ', 'Dịch chuyển', 'Phân thân'], en: ['Stop time', 'Read minds', 'Teleport', 'Cloning'] } }
+          { id: 'q7', da: 'Hvilken superkraft ville hjælpe dig mest på jobbet?', vi: 'Siêu năng lực giúp ích nhất trong công việc?', en: 'Superpower that helps most at work?', decoys: { da: ['Stoppe tiden', 'Læse tanker', 'Teleportere', 'Kloning'], vi: ['Dừng thời gian', 'Đọc suy nghĩ', 'Dịch chuyển', 'Phân thân'], en: ['Stop time', 'Read minds', 'Teleport', 'Cloning'] } },
+          { id: 'q8', da: "Hvordan kommer du oftest på arbejde?", vi: "Bạn thường đi làm bằng gì?", en: "How do you usually commute to work?", decoys: { da: ["Bil", "Cykel", "Offentlig transport", "Går / hjemmearbejde"], vi: ["Ô tô", "Xe đạp", "Phương tiện công cộng", "Đi bộ / làm tại nhà"], en: ["Car", "Bike", "Public transit", "Walk / remote"] } },
+          { id: 'q9', da: "Hvad er din favoritdag på ugen?", vi: "Bạn thích ngày nào nhất trong tuần?", en: "What is your favorite day of the week?", decoys: { da: ["Fredag", "Lørdag", "Onsdag (lille fredag)", "Mandag!"], vi: ["Thứ Sáu", "Thứ Bảy", "Thứ Tư", "Thứ Hai!"], en: ["Friday", "Saturday", "Wednesday", "Monday!"] } },
+          { id: 'q10', da: "Hvordan ser dit skrivebord ud lige nu?", vi: "Bàn làm việc của bạn trông thế nào?", en: "What does your desk look like right now?", decoys: { da: ["Helt ryddeligt", "Organiseret kaos", "Fyldt med post-its", "Skærm + kaffekop"], vi: ["Rất gọn gàng", "Bừa bộn có trật tự", "Đầy giấy nhớ", "Màn hình + ly cà phê"], en: ["Spotless", "Organized chaos", "Covered in sticky notes", "Screen + coffee mug"] } },
+          { id: 'q11', da: "Foretrækker du kontoret eller hjemmearbejde?", vi: "Bạn thích làm ở văn phòng hay ở nhà?", en: "Office or working from home?", decoys: { da: ["Klart kontoret", "Klart hjemmearbejde", "Hybrid (begge dele)", "Kommer an på vejret"], vi: ["Văn phòng", "Làm ở nhà", "Kết hợp cả hai", "Tùy thời tiết"], en: ["Definitely office", "Definitely WFH", "Hybrid (both)", "Depends on weather"] } },
+          { id: 'q12', da: "Hvad er din favorit-frokost i kantinen?", vi: "Món ăn trưa yêu thích ở công ty?", en: "Favorite lunch at work?", decoys: { da: ["Varm ret", "Rugbrød / smørrebrød", "Salatbar", "Tager egen madpakke med"], vi: ["Món nóng", "Bánh mì", "Salad", "Tự mang cơm"], en: ["Hot dish", "Sandwiches", "Salad bar", "Bring my own lunch"] } },
+          { id: 'q13', da: "Hvad gør du som det første kl. 16 / ved fyraften?", vi: "Việc đầu tiên bạn làm khi tan ca?", en: "First thing you do when work ends?", decoys: { da: ["Lukker alt ned med det samme", "Træner / løber", "Henter børn / handler", "Slapper af på sofaen"], vi: ["Tắt máy ngay lập tức", "Tập thể dục", "Đón con / đi chợ", "Nghỉ ngơi trên sofa"], en: ["Shut down immediately", "Work out / run", "Pick up kids / shop", "Relax on the couch"] } },
+          { id: 'q14', da: "Hører du musik, mens du arbejder?", vi: "Bạn có nghe nhạc khi làm việc không?", en: "Do you listen to music while working?", decoys: { da: ["Ja, altid", "Kun til rutineopgaver", "Foretrækker stilhed", "Hører podcast/radio"], vi: ["Có, luôn luôn", "Chỉ khi làm việc nhẹ", "Thích yên tĩnh", "Nghe podcast/radio"], en: ["Yes, always", "Only routine tasks", "Prefer silence", "Podcasts / radio"] } },
+          { id: 'q15', da: "Hvad er din mest brugte emoji på jobbet?", vi: "Emoji bạn hay dùng nhất trong công việc?", en: "Most used emoji at work?", decoys: { da: ["👍", "😊", "🎉", "🙏"], vi: ["👍", "😊", "🎉", "🙏"], en: ["👍", "😊", "🎉", "🙏"] } },
+          { id: 'q16', da: "Hvornår svarer du på en mail uden for arbejdstid?", vi: "Bạn có trả lời email ngoài giờ không?", en: "Do you reply to emails after hours?", decoys: { da: ["Aldrig", "Kun hvis det haster", "Ret ofte", "Har ikke mail på mobilen"], vi: ["Không bao giờ", "Chỉ khi khẩn cấp", "Khá thường xuyên", "Không cài mail trên điện thoại"], en: ["Never", "Only if urgent", "Pretty often", "No work email on phone"] } },
+          { id: 'q17', da: "Hvad er din favorit-årstid?", vi: "Mùa yêu thích nhất của bạn?", en: "Favorite season of the year?", decoys: { da: ["Forår", "Sommer", "Efterår", "Vinter"], vi: ["Xuân", "Hạ", "Thu", "Đông"], en: ["Spring", "Summer", "Autumn", "Winter"] } },
+          { id: 'q18', da: "Hvilken type møde hader/undgår du helst?", vi: "Loại cuộc họp nào bạn muốn tránh nhất?", en: "Which type of meeting do you dread?", decoys: { da: ["Møder der kunne være en mail", "Tidligt mandag morgen", "Fredag eftermiddag", "Jeg elsker møder!"], vi: ["Họp lẽ ra chỉ cần gửi mail", "Sáng sớm thứ Hai", "Chiều thứ Sáu", "Tôi thích họp!"], en: ["Could have been an email", "Early Monday morning", "Friday afternoon", "I love meetings!"] } },
+          { id: 'q19', da: "Hvad er din drømme-kage til fredagskage?", vi: "Loại bánh yêu thích cho ngày thứ Sáu?", en: "Dream Friday office cake?", decoys: { da: ["Chokoladekage", "Brunsviger / kanelsnegl", "Jordbærtærte", "Foretrækker frugt"], vi: ["Bánh sô-cô-la", "Bánh quế ngọt", "Bánh dâu tây", "Thích trái cây hơn"], en: ["Chocolate cake", "Cinnamon roll", "Strawberry tart", "Prefer fruit"] } },
+          { id: 'q20', da: "Hvordan bruger du helst din sommerferie?", vi: "Bạn thích tận hưởng kỳ nghỉ hè thế nào?", en: "How do you prefer spending summer vacation?", decoys: { da: ["Sydpå i solen", "Aktiv ferie / vandring", "Sommerhus i Danmark", "Storbyferie"], vi: ["Du lịch biển nắng ấm", "Leo núi / khám phá", "Nghỉ dưỡng gần nhà", "Du lịch thành phố"], en: ["Sunny beach abroad", "Active / hiking", "Summer cottage", "City break"] } },
+          { id: 'q21', da: "Hvilken sport følger du helst i TV?", vi: "Môn thể thao bạn hay xem trên TV?", en: "Favorite sport to watch on TV?", decoys: { da: ["Fodbold", "Håndbold", "Cykling", "Ser ikke sport"], vi: ["Bóng đá", "Bóng ném", "Đua xe đạp", "Không xem thể thao"], en: ["Football / soccer", "Handball", "Cycling", "Don't watch sports"] } },
+          { id: 'q22', da: "Hvad ville du gøre, hvis du vandt i Lotto i morgen?", vi: "Nếu mai trúng số bạn sẽ làm gì?", en: "What would you do if you won the lottery?", decoys: { da: ["Rejse jorden rundt", "Arbejde på deltid", "Stoppe med det samme", "Købe drømmehuset"], vi: ["Du lịch vòng quanh thế giới", "Làm bán thời gian", "Nghỉ việc ngay lập tức", "Mua nhà mơ ước"], en: ["Travel the world", "Work part-time", "Quit immediately", "Buy dream house"] } },
+          { id: 'q23', da: "Hvad er din favorit-takeaway?", vi: "Món ăn đặt giao hàng yêu thích?", en: "Favorite takeaway food?", decoys: { da: ["Pizza", "Sushi", "Burger", "Thai / asiatisk"], vi: ["Pizza", "Sushi", "Burger", "Đồ Á / Thái"], en: ["Pizza", "Sushi", "Burger", "Thai / Asian"] } },
+          { id: 'q24', da: "Hvordan har du det med at holde oplæg?", vi: "Bạn thấy thế nào khi phải thuyết trình?", en: "How do you feel about giving presentations?", decoys: { da: ["Elsker det", "Helt fint efter 1 minut", "Lidt nervøs", "Helst ikke!"], vi: ["Rất thích", "Ổn sau 1 phút", "Hơi hồi hộp", "Tránh được thì tránh!"], en: ["Love it", "Fine after 1 minute", "A bit nervous", "Prefer not to!"] } },
+          { id: 'q25', da: "Bruger du papir-notesbog eller alt digitalt?", vi: "Bạn ghi chép bằng sổ tay hay kỹ thuật số?", en: "Paper notebook or all digital?", decoys: { da: ["Kun digitalt", "Papir og blyant", "En blanding", "Husker det hele i hovedet"], vi: ["Chỉ kỹ thuật số", "Giấy và bút", "Cả hai", "Nhớ hết trong đầu"], en: ["All digital", "Pen and paper", "A mix of both", "Keep it in my head"] } },
+          { id: 'q26', da: "Hvad er din favorit-drik til firmafesten?", vi: "Đồ uống yêu thích tại tiệc công ty?", en: "Favorite drink at the company party?", decoys: { da: ["Øl", "Vin", "Cocktails / drinks", "Sodavand / alkoholfri"], vi: ["Bia", "Rượu vang", "Cocktail", "Nước ngọt / không cồn"], en: ["Beer", "Wine", "Cocktails", "Soda / non-alcoholic"] } },
+          { id: 'q27', da: "Har du nogensinde glemt at unmute i et onlinemøde?", vi: "Bạn từng quên bật mic khi họp online chưa?", en: "Ever talked while muted on a video call?", decoys: { da: ["Ja, hele tiden", "Ja, et par gange", "Aldrig!", "Bruger ikke onlinemøder"], vi: ["Rồi, suốt ngày", "Vài lần rồi", "Chưa bao giờ!", "Ít họp online"], en: ["Yes, all the time", "A couple of times", "Never!", "Rarely do video calls"] } },
+          { id: 'q28', da: "Hvad er det bedste ved en god kollega?", vi: "Điều tuyệt nhất ở một đồng nghiệp tốt?", en: "Best quality in a coworker?", decoys: { da: ["God humor", "Altid hjælpsom", "Pålidelig", "Tager kage med"], vi: ["Hài hước", "Luôn giúp đỡ", "Đáng tin cậy", "Hay mang bánh kẹo"], en: ["Great humor", "Always helpful", "Reliable", "Brings cake"] } },
+          { id: 'q29', da: "Hund eller kat?", vi: "Chó hay mèo?", en: "Dogs or cats?", decoys: { da: ["Hund", "Kat", "Begge", "Ingen af delene"], vi: ["Chó", "Mèo", "Cả hai", "Không nuôi"], en: ["Dogs", "Cats", "Both", "Neither"] } },
+          { id: 'q30', da: "Hvor mange ubesvarede mails har du i indbakken?", vi: "Bạn có bao nhiêu email chưa đọc?", en: "How many unread emails in your inbox?", decoys: { da: ["0 (Inbox Zero)", "1–20", "21–100", "100+ (tør ikke tælle)"], vi: ["0", "1–20", "21–100", "100+"], en: ["0 (Inbox Zero)", "1–20", "21–100", "100+ (lost count)"] } }
         ]
       },
       christmas: {
@@ -900,7 +923,30 @@
           { id: 'q4', da: 'Gløgg eller juleøl?', vi: 'Rượu vang nóng hay bia Giáng sinh?', en: 'Mulled wine or Christmas beer?', decoys: { da: ['Gløgg', 'Juleøl', 'Julebrus', 'Varm kakao'], vi: ['Vang nóng', 'Bia lễ hội', 'Nước ngọt', 'Ca cao nóng'], en: ['Mulled wine', 'Christmas beer', 'Holiday soda', 'Hot cocoa'] } },
           { id: 'q5', da: 'Har du nogensinde fundet mandlen?', vi: 'Bạn đã bao giờ trúng giải may mắn chưa?', en: 'Ever found the hidden almond?', decoys: { da: ['Ja, mange gange', 'Ja, én gang', 'Aldrig', 'Jeg spiser ikke risalamande'], vi: ['Rồi, nhiều lần', 'Một lần', 'Chưa bao giờ', 'Không ăn món đó'], en: ['Many times', 'Once', 'Never', 'Skip dessert'] } },
           { id: 'q6', da: 'Ægte juletræ eller kunstigt?', vi: 'Cây thông thật hay cây thông giả?', en: 'Real or artificial Christmas tree?', decoys: { da: ['Ægte', 'Kunstigt', 'Ingen af delene', 'Et lille bordtræ'], vi: ['Cây thật', 'Cây giả', 'Không có cây', 'Cây mini'], en: ['Real', 'Artificial', 'Neither', 'Mini tree'] } },
-          { id: 'q7', da: 'Hvilken julesang kan du ikke få ud af hovedet?', vi: 'Bài hát Giáng sinh dễ gây nghiện nhất?', en: 'Christmas song stuck in your head?', decoys: { da: ['Last Christmas', 'All I Want for Christmas', 'Jingle Bells', 'På loftet sidder nissen'], vi: ['Last Christmas', 'All I Want for Christmas', 'Jingle Bells', 'Silent Night'], en: ['Last Christmas', 'All I Want for Christmas', 'Jingle Bells', 'Silent Night'] } }
+          { id: 'q7', da: 'Hvilken julesang kan du ikke få ud af hovedet?', vi: 'Bài hát Giáng sinh dễ gây nghiện nhất?', en: 'Christmas song stuck in your head?', decoys: { da: ['Last Christmas', 'All I Want for Christmas', 'Jingle Bells', 'På loftet sidder nissen'], vi: ['Last Christmas', 'All I Want for Christmas', 'Jingle Bells', 'Silent Night'], en: ['Last Christmas', 'All I Want for Christmas', 'Jingle Bells', 'Silent Night'] } },
+          { id: 'q8', da: "Hvor meget julepynt har du oppe derhjemme?", vi: "Bạn trang trí Giáng sinh nhiều không?", en: "How much Christmas decor do you put up?", decoys: { da: ["Hele huset lyser op!", "Hyggeligt og moderat", "Kun et par små ting", "Ingenting"], vi: ["Cả nhà sáng rực!", "Vừa phải ấm cúng", "Chỉ vài món nhỏ", "Không trang trí"], en: ["Full winter wonderland!", "Cozy and moderate", "Just a few touches", "None at all"] } },
+          { id: 'q9', da: "Hvornår må man begynde at spille julemusik?", vi: "Khi nào được phép bật nhạc Giáng sinh?", en: "When is it okay to play Christmas music?", decoys: { da: ["1. november", "1. december", "Først midt i december", "Helst kun juleaften"], vi: ["Ngày 1/11", "Ngày 1/12", "Giữa tháng 12", "Chỉ đêm Giáng sinh"], en: ["Nov 1st", "Dec 1st", "Mid-December", "Christmas Eve only"] } },
+          { id: 'q10', da: "Hvad er din favorit-julesmåkage?", vi: "Loại bánh quy Giáng sinh yêu thích?", en: "Favorite Christmas cookie?", decoys: { da: ["Pebernødder", "Brunkager", "Vaniljekranse", "Æbleskiver tæller!"], vi: ["Bánh tiêu ngọt", "Bánh gừng", "Bánh vani", "Bánh rán tròn"], en: ["Pebernødder", "Gingersnaps", "Vanilla wreaths", "Æbleskiver count!"] } },
+          { id: 'q11', da: "Brun sovs eller ekstra kartofler?", vi: "Bạn thích nhiều nước sốt hay khoai tây?", en: "Extra gravy or extra potatoes?", decoys: { da: ["Masser af brun sovs!", "Brunede kartofler", "Hvide kartofler", "Begge dele i rigelige mængder"], vi: ["Thật nhiều nước sốt!", "Khoai tây caramel", "Khoai tây luộc", "Cả hai thật nhiều"], en: ["Tons of gravy!", "Caramelized potatoes", "Boiled potatoes", "Plenty of both"] } },
+          { id: 'q12', da: "Hvad er den bedste type julegave at få?", vi: "Loại quà Giáng sinh bạn thích nhận nhất?", en: "Best type of Christmas gift to receive?", decoys: { da: ["Oplevelser", "Penge / gavekort", "Noget personligt/hjemmelavet", "Tech / gadgets"], vi: ["Trải nghiệm", "Tiền / phiếu quà tặng", "Đồ thủ công ý nghĩa", "Đồ công nghệ"], en: ["Experiences", "Cash / gift card", "Handmade / personal", "Tech / gadgets"] } },
+          { id: 'q13', da: "Har du nogensinde ejet en \"grim julesweater\"?", vi: "Bạn từng mặc áo len Giáng sinh hài hước chưa?", en: "Ever owned an ugly Christmas sweater?", decoys: { da: ["Ja, og jeg elsker den!", "Ja, til en fest", "Nej, aldrig", "Overvejer det!"], vi: ["Rồi, rất thích!", "Rồi, để đi tiệc", "Chưa bao giờ", "Đang cân nhắc!"], en: ["Yes, and I love it!", "Yes, for a party", "Never", "Thinking about it!"] } },
+          { id: 'q14', da: "Ser du julekalender i december?", vi: "Bạn có xem chương trình Giáng sinh tháng 12 không?", en: "Do you watch a TV Christmas calendar?", decoys: { da: ["Ja, hvert år", "Kun de gamle klassikere", "Nogle gange", "Nej, aldrig"], vi: ["Có, mỗi năm", "Chỉ phim kinh điển", "Thỉnh thoảng", "Không"], en: ["Yes, every year", "Only the classics", "Sometimes", "Never"] } },
+          { id: 'q15', da: "Hvid jul eller +10 grader og sol?", vi: "Giáng sinh có tuyết hay trời nắng ấm?", en: "White Christmas or mild sunny weather?", decoys: { da: ["Klart hvid jul!", "Lidt sne er nok", "Sol og tørt vejr", "Helt ligeglad — bare hygge"], vi: ["Chắc chắn phải có tuyết!", "Ít tuyết thôi", "Nắng ráo ấm áp", "Sao cũng được"], en: ["White Christmas!", "A light dusting", "Sunny and dry", "Don't care — just cozy"] } },
+          { id: 'q16', da: "Hvad er den sjoveste julefrokost-leg?", vi: "Trò chơi tiệc Giáng sinh vui nhất?", en: "Best Christmas party game?", decoys: { da: ["Pakkeleg", "Quiz", "Musikbingo", "SideQuest selvfølgelig!"], vi: ["Tranh quà", "Đố vui", "Bingo âm nhạc", "SideQuest tất nhiên!"], en: ["Gift-stealing game", "Quiz", "Music bingo", "SideQuest of course!"] } },
+          { id: 'q17', da: "Går du efter gaverne i pakkeleg med det samme?", vi: "Bạn có chơi trò tranh quà nhiệt tình không?", en: "Are you ruthless in the gift game?", decoys: { da: ["Ja, ingen nåde!", "Venter til sidst", "Kun efter én bestemt pakke", "Giver dem ofte væk"], vi: ["Có, không nương tay!", "Đợi đến cuối", "Chỉ nhắm 1 món", "Hay nhường người khác"], en: ["Yes, no mercy!", "Wait till the end", "Only target one gift", "Often give them away"] } },
+          { id: 'q18', da: "Hvor lang tid danser I om juletræet?", vi: "Bạn thường hát múa quanh cây thông bao lâu?", en: "How long do you dance around the tree?", decoys: { da: ["1-2 hurtige sange", "4-5 sange", "Mindst 30 minutter", "Vi springer det over"], vi: ["1-2 bài nhanh", "4-5 bài", "Ít nhất 30 phút", "Bỏ qua luôn"], en: ["1-2 quick songs", "4-5 songs", "At least 30 mins", "We skip it"] } },
+          { id: 'q19', da: "Pakker du selv dine julegaver pænt ind?", vi: "Bạn có tự gói quà đẹp không?", en: "Do you wrap your own gifts neatly?", decoys: { da: ["Ja, som en professionel", "Det ser okay ud", "Butikken må klare det", "Gaveposer redder alt"], vi: ["Đẹp như chuyên nghiệp", "Cũng tạm ổn", "Nhờ cửa hàng gói", "Dùng túi quà cho nhanh"], en: ["Like a pro", "Looks decent", "Store wraps them", "Gift bags save the day"] } },
+          { id: 'q20', da: "Rødkål: varm eller kold?", vi: "Món ăn kèm: thích ăn nóng hay nguội?", en: "Red cabbage: warm or cold?", decoys: { da: ["Altid varm", "Kold", "Begge dele", "Spiser det ikke"], vi: ["Luôn nóng", "Nguội", "Cả hai", "Không ăn"], en: ["Always warm", "Cold", "Both", "Skip it"] } },
+          { id: 'q21', da: "Snaps til silden?", vi: "Bạn có uống rượu mạnh cùng món khai vị không?", en: "Schnapps with the herring?", decoys: { da: ["Ja tak!", "Kun én lille", "Nej tak", "Spiser heller ikke sild"], vi: ["Có chứ!", "Chỉ một ly nhỏ", "Không", "Không ăn cá trích"], en: ["Yes please!", "Just one small", "No thanks", "Skip herring too"] } },
+          { id: 'q22', da: "Hvad gør du 1. juledag?", vi: "Bạn thường làm gì ngày mùng 1 Giáng sinh?", en: "What do you do on December 25th?", decoys: { da: ["Nattøj og rester hele dagen", "Endnu en julefrokost", "Lang gåtur", "Ser film"], vi: ["Ở nhà mặc đồ ngủ ăn đồ thừa", "Đi tiệc tiếp", "Đi dạo dài", "Xem phim"], en: ["Pajamas & leftovers", "Another Christmas lunch", "Long walk", "Watch movies"] } },
+          { id: 'q23', da: "Hvad er din favorit-juleduft?", vi: "Mùi hương Giáng sinh yêu thích?", en: "Favorite Christmas scent?", decoys: { da: ["Gran og fyr", "Kanel og nelliker", "Appelsin", "Stegt and / flæskesteg"], vi: ["Cây thông", "Quế và đinh hương", "Vỏ cam", "Thịt quay thơm lừng"], en: ["Pine / fir tree", "Cinnamon & cloves", "Orange", "Roast dinner"] } },
+          { id: 'q24', da: "Skriver du stadig julekort?", vi: "Bạn còn viết thiệp Giáng sinh không?", en: "Do you still send Christmas cards?", decoys: { da: ["Ja, i hånden", "Kun til de nærmeste", "Sender bare en SMS/besked", "Nej, aldrig"], vi: ["Có, viết tay", "Chỉ người thân nhất", "Chỉ nhắn tin", "Không"], en: ["Yes, handwritten", "Only close family", "Just send a text", "Never"] } },
+          { id: 'q25', da: "Kirsebærsovs: varm eller kold?", vi: "Nước sốt tráng miệng: nóng hay lạnh?", en: "Cherry sauce: warm or cold?", decoys: { da: ["Varm", "Kold", "Uden kirsebær", "Masser af det!"], vi: ["Nóng", "Lạnh", "Không lấy quả", "Càng nhiều càng tốt!"], en: ["Warm", "Cold", "No cherries", "Lots of it!"] } },
+          { id: 'q26', da: "Hvornår skal juletræet ud igen?", vi: "Khi nào bạn dọn cây thông đi?", en: "When does the tree come down?", decoys: { da: ["26. december", "Lige efter nytår", "Helligtrekonger (6. jan)", "Når det taber alle nåle"], vi: ["26/12", "Ngay sau Tết Tây", "Ngày 6/1", "Khi rụng hết lá"], en: ["Dec 26th", "Right after New Year", "Jan 6th", "When needles drop"] } },
+          { id: 'q27', da: "Mandelgave: hvad er den bedste?", vi: "Quà may mắn nào là tuyệt nhất?", en: "Best almond prize?", decoys: { da: ["Marcipangris", "Brætspil", "Chokoladeæske", "Gavekort"], vi: ["Kẹo truyền thống", "Board game", "Hộp sô-cô-la", "Phiếu quà tặng"], en: ["Marzipan pig", "Board game", "Box of chocolates", "Gift card"] } },
+          { id: 'q28', da: "Snyde-skjuler du nogensinde mandlen i munden?", vi: "Bạn có hay giấu bí mật khi trúng giải không?", en: "Do you keep a poker face if you find the almond?", decoys: { da: ["Ja, indtil skålen er tom!", "Griner med det samme", "Sluger den næsten", "Finder den aldrig"], vi: ["Có, giữ bí mật đến cuối!", "Cười ngay lập tức", "Suýt nuốt luôn", "Chưa bao giờ trúng"], en: ["Yes, till bowl is empty!", "Smile right away", "Almost swallow it", "Never find it"] } },
+          { id: 'q29', da: "Hvad er din yndlings-nytårsaktivitet?", vi: "Hoạt động yêu thích đêm Giao thừa?", en: "Favorite New Year's Eve activity?", decoys: { da: ["God mad og venner", "Fyrværkeri", "Se nytårstalen", "Gå tidligt i seng"], vi: ["Ăn ngon cùng bạn bè", "Xem pháo hoa", "Xem TV", "Đi ngủ sớm"], en: ["Good food & friends", "Fireworks", "Watch the speech", "Go to bed early"] } },
+          { id: 'q30', da: "Hvor mange stjerner giver du julen?", vi: "Bạn chấm mùa Giáng sinh mấy sao?", en: "How many stars do you rate Christmas?", decoys: { da: ["5/5 — elsker jul!", "4/5 — rigtig hyggeligt", "3/5 — fint nok", "2/5 — lidt for stresset"], vi: ["5/5 — tuyệt vời!", "4/5 — rất ấm cúng", "3/5 — bình thường", "2/5 — hơi bận rộn"], en: ["5/5 — love it!", "4/5 — super cozy", "3/5 — pretty nice", "2/5 — a bit stressful"] } }
         ]
       },
       graduation: {
@@ -912,7 +958,30 @@
           { id: 'q4', da: 'Hvad er din drømmerejse efter studiet?', vi: 'Chuyến đi mơ ước sau khi tốt nghiệp?', en: 'Dream post-grad trip?', decoys: { da: ['Japan', 'Australien', 'Interrail i Europa', 'Asien rundt'], vi: ['Nhật Bản', 'Úc', 'Châu Âu', 'Đông Nam Á'], en: ['Japan', 'Australia', 'Europe rail', 'Asia'] } },
           { id: 'q5', da: 'Hvad var dit yndlingsfag?', vi: 'Môn học yêu thích nhất của bạn?', en: 'What was your favorite subject?', decoys: { da: ['Matematik', 'Idræt', 'Engelsk', 'Frikvarter'], vi: ['Toán', 'Thể dục', 'Tiếng Anh', 'Giờ ra chơi'], en: ['Math', 'Sports', 'English', 'Lunch break'] } },
           { id: 'q6', da: 'Hvor ser du dig selv om 5 år?', vi: 'Bạn thấy mình ở đâu sau 5 năm nữa?', en: 'Where do you see yourself in 5 years?', decoys: { da: ['I drømmejobbet', 'På rejse', 'Studerer stadig', 'Selvstændig'], vi: ['Công việc mơ ước', 'Đang đi du lịch', 'Vẫn đang học', 'Khởi nghiệp'], en: ['Dream job', 'Traveling', 'Still studying', 'Self-employed'] } },
-          { id: 'q7', da: 'Hvad spiser du efter en sen fest?', vi: 'Món ăn đêm yêu thích sau tiệc?', en: 'Go-to late-night snack?', decoys: { da: ['Pizza', 'Durum/kebab', 'Burger', 'Nudler'], vi: ['Pizza', 'Kebab', 'Burger', 'Mì gói'], en: ['Pizza', 'Kebab', 'Burger', 'Noodles'] } }
+          { id: 'q7', da: 'Hvad spiser du efter en sen fest?', vi: 'Món ăn đêm yêu thích sau tiệc?', en: 'Go-to late-night snack?', decoys: { da: ['Pizza', 'Durum/kebab', 'Burger', 'Nudler'], vi: ['Pizza', 'Kebab', 'Burger', 'Mì gói'], en: ['Pizza', 'Kebab', 'Burger', 'Noodles'] } },
+          { id: 'q8', da: "Hvad savner du allermest fra skoletiden?", vi: "Bạn nhớ điều gì nhất thời đi học?", en: "What will you miss most about school?", decoys: { da: ["Vennerne og fællesskabet", "Frikvartererne", "Festerne", "Ingenting — frihed!"], vi: ["Bạn bè", "Giờ ra chơi", "Các buổi tiệc", "Không gì cả — tự do!"], en: ["Friends & community", "Breaks", "The parties", "Nothing — freedom!"] } },
+          { id: 'q9', da: "Hvor sad du oftest i klasselokalet?", vi: "Bạn thường ngồi ở đâu trong lớp?", en: "Where did you usually sit in class?", decoys: { da: ["Forreste række", "Lige i midten", "Bagerste række", "Ved vinduet"], vi: ["Hàng đầu", "Ở giữa", "Hàng cuối", "Cạnh cửa sổ"], en: ["Front row", "Right in the middle", "Back row", "By the window"] } },
+          { id: 'q10', da: "Hvornår læste du op til eksamen?", vi: "Bạn thường ôn thi khi nào?", en: "When did you study for exams?", decoys: { da: ["Uger før", "Dagen før", "Natten før", "Wingede den!"], vi: ["Trước vài tuần", "Trước 1 ngày", "Đêm hôm trước", "Đi thi bằng niềm tin!"], en: ["Weeks before", "The day before", "The night before", "Winged it!"] } },
+          { id: 'q11', da: "Hvordan var din fremmødeprocent?", vi: "Tỷ lệ đi học đầy đủ của bạn thế nào?", en: "How was your attendance?", decoys: { da: ["Næsten 100%", "Helt solid (90%+)", "Lidt på grænsen", "Det taler vi ikke om!"], vi: ["Gần 100%", "Khá tốt (90%+)", "Hơi sát mức", "Đừng nhắc chuyện đó!"], en: ["Almost 100%", "Solid (90%+)", "Cutting it close", "We don't talk about it!"] } },
+          { id: 'q12', da: "Hvad er din favorit-drik til festen?", vi: "Đồ uống yêu thích tại buổi tiệc?", en: "Favorite drink at the party?", decoys: { da: ["Øl", "Drinks / cocktails", "Cider / seltzer", "Sodavand / vand"], vi: ["Bia", "Cocktail", "Nước trái cây lên men", "Nước ngọt / nước lọc"], en: ["Beer", "Cocktails", "Cider / seltzer", "Soda / water"] } },
+          { id: 'q13', da: "Skriftlig eller mundtlig eksamen?", vi: "Thi viết hay thi vấn đáp?", en: "Written or oral exams?", decoys: { da: ["Klart mundtlig", "Klart skriftlig", "Ingen af delene!", "Begge er fine"], vi: ["Vấn đáp", "Thi viết", "Không thích cái nào!", "Cả hai đều ổn"], en: ["Oral exams", "Written exams", "Neither!", "Both are fine"] } },
+          { id: 'q14', da: "Hvad skal du lave i dit sabbatår?", vi: "Kế hoạch sau khi tốt nghiệp của bạn?", en: "What is your gap year plan?", decoys: { da: ["Arbejde og spare op", "Rejse ud i verden", "Studere videre med det samme", "Ingen plan endnu!"], vi: ["Đi làm tiết kiệm", "Đi du lịch", "Học tiếp ngay", "Chưa có kế hoạch!"], en: ["Work and save", "Travel the world", "Study right away", "No plan yet!"] } },
+          { id: 'q15', da: "Hvad var din bedste undskyldning for at komme for sent?", vi: "Lý do đi học muộn kinh điển nhất?", en: "Best excuse for being late?", decoys: { da: ["Bussen/toget var forsinket", "Sov over mig", "Flad cykel", "Kommer altid til tiden"], vi: ["Kẹt xe / trễ xe buýt", "Ngủ quên", "Xe thủng lốp", "Luôn đi đúng giờ"], en: ["Bus/train delayed", "Overslept", "Flat bike tire", "Always on time"] } },
+          { id: 'q16', da: "Gruppearbejde eller arbejde alene?", vi: "Làm việc nhóm hay làm một mình?", en: "Group work or solo work?", decoys: { da: ["Klart alene", "Klart gruppearbejde", "Kommer an på gruppen", "Jeg tager altid styringen"], vi: ["Làm một mình", "Làm việc nhóm", "Tùy nhóm", "Luôn làm trưởng nhóm"], en: ["Definitely solo", "Definitely group", "Depends on the group", "I always take charge"] } },
+          { id: 'q17', da: "Hvilken app brugte du mest i timerne?", vi: "Ứng dụng bạn dùng nhiều nhất trong giờ học?", en: "App you used most during class?", decoys: { da: ["Snapchat / Instagram", "TikTok", "Spil", "Kun noter! 😇"], vi: ["Snapchat / Instagram", "TikTok", "Chơi game", "Chỉ ghi chép! 😇"], en: ["Snapchat / Instagram", "TikTok", "Games", "Only notes! 😇"] } },
+          { id: 'q18', da: "Hvem ringer du til først med en god nyhed?", vi: "Bạn gọi cho ai đầu tiên khi có tin vui?", en: "Who do you call first with good news?", decoys: { da: ["Mor eller far", "Bedste ven", "Kæreste", "Søskende"], vi: ["Bố hoặc mẹ", "Bạn thân", "Người yêu", "Anh chị em"], en: ["Mom or dad", "Best friend", "Partner", "Sibling"] } },
+          { id: 'q19', da: "Hvad er din foretrukne musik til fest?", vi: "Thể loại nhạc tiệc yêu thích?", en: "Favorite party music?", decoys: { da: ["Pop / sing-along", "Hip-hop / rap", "EDM / techno", "Gamle 00'er-hits"], vi: ["Nhạc Pop", "Hip-hop / rap", "EDM", "Nhạc hit cũ"], en: ["Pop / sing-along", "Hip-hop / rap", "EDM / techno", "2000s throwbacks"] } },
+          { id: 'q20', da: "Hvor mange timer sover du normalt?", vi: "Bạn thường ngủ mấy tiếng mỗi đêm?", en: "How many hours do you usually sleep?", decoys: { da: ["Under 6 timer", "6–7 timer", "8 timer", "9+ timer"], vi: ["Dưới 6 tiếng", "6–7 tiếng", "8 tiếng", "9+ tiếng"], en: ["Under 6 hours", "6–7 hours", "8 hours", "9+ hours"] } },
+          { id: 'q21', da: "Hvad er din livret i kantinen?", vi: "Món ăn yêu thích ở căng tin?", en: "Favorite cafeteria snack?", decoys: { da: ["Pølsehorn / panini", "Salat", "Kage / cookie", "Havde madpakke med"], vi: ["Bánh mì kẹp", "Salad", "Bánh ngọt", "Mang cơm nhà"], en: ["Panini / pastry", "Salad", "Cake / cookie", "Brought lunch"] } },
+          { id: 'q22', da: "Strandferie eller storbyferie?", vi: "Du lịch biển hay thành phố?", en: "Beach or city trip?", decoys: { da: ["Strand", "Storby", "Skiferie", "Festival!"], vi: ["Biển", "Thành phố", "Trượt tuyết", "Lễ hội âm nhạc!"], en: ["Beach", "City", "Ski trip", "Festival!"] } },
+          { id: 'q23', da: "Hvad er dit bedste score på et fag (eller drøm)?", vi: "Kỷ niệm đáng nhớ nhất khi nhận điểm?", en: "Reaction to getting a great grade?", decoys: { da: ["Jubler højt", "Stille smil", "Overrasket!", "Fejrer med mad"], vi: ["Hò reo vui sướng", "Mỉm cười nhẹ", "Bất ngờ!", "Đi ăn mừng ngay"], en: ["Loud cheer", "Quiet smile", "Shocked!", "Celebrate with food"] } },
+          { id: 'q24', da: "Hvor hurtigt glemmer du pensum efter eksamen?", vi: "Bạn quên kiến thức nhanh cỡ nào sau khi thi?", en: "How fast do you forget what you studied?", decoys: { da: ["På 5 minutter", "Samme aften", "Efter en uge", "Husker det hele!"], vi: ["Trong 5 phút", "Ngay tối đó", "Sau một tuần", "Nhớ hết!"], en: ["In 5 minutes", "Same evening", "After a week", "Remember it all!"] } },
+          { id: 'q25', da: "Mac eller Windows?", vi: "Mac hay Windows?", en: "Mac or Windows?", decoys: { da: ["Mac", "Windows", "iPad", "Helt ligeglad"], vi: ["Mac", "Windows", "iPad", "Sao cũng được"], en: ["Mac", "Windows", "iPad", "Don't care"] } },
+          { id: 'q26', da: "Hvad er din drømmefest?", vi: "Bữa tiệc mơ ước của bạn?", en: "Your dream party?", decoys: { da: ["Stor havefest", "Natklub", "Hyggelig aften med få venner", "Strandfest"], vi: ["Tiệc sân vườn lớn", "Câu lạc bộ đêm", "Ấm cúng cùng bạn thân", "Tiệc bãi biển"], en: ["Big garden party", "Nightclub", "Cozy night with close friends", "Beach party"] } },
+          { id: 'q27', da: "Har du nogensinde faldet i søvn i en time?", vi: "Bạn từng ngủ gật trong lớp chưa?", en: "Ever fallen asleep in class?", decoys: { da: ["Ja, mange gange", "Én gang", "Aldrig!", "Kun lige hvilet øjnene"], vi: ["Rồi, nhiều lần", "Một lần", "Chưa bao giờ!", "Chỉ nhắm mắt nghỉ"], en: ["Yes, many times", "Once", "Never!", "Just rested my eyes"] } },
+          { id: 'q28', da: "Hvad bruger du flest penge på?", vi: "Bạn tiêu tiền nhiều nhất vào việc gì?", en: "What do you spend the most money on?", decoys: { da: ["Mad og kaffe", "Tøj", "Fester / byture", "Sparer op"], vi: ["Đồ ăn và cà phê", "Quần áo", "Đi chơi / tiệc", "Tiết kiệm"], en: ["Food & coffee", "Clothes", "Parties / going out", "Saving up"] } },
+          { id: 'q29', da: "Hund eller kat?", vi: "Chó hay mèo?", en: "Dogs or cats?", decoys: { da: ["Hund", "Kat", "Begge", "Ingen"], vi: ["Chó", "Mèo", "Cả hai", "Không"], en: ["Dogs", "Cats", "Both", "Neither"] } },
+          { id: 'q30', da: "Klar til voksenlivet?", vi: "Bạn đã sẵn sàng cho cuộc sống trưởng thành chưa?", en: "Ready for adult life?", decoys: { da: ["100% klar!", "Næsten klar", "Overhovedet ikke!", "Spørg mig om 5 år"], vi: ["100% sẵn sàng!", "Gần sẵn sàng", "Chưa hề!", "5 năm nữa hỏi lại"], en: ["100% ready!", "Almost ready", "Not at all!", "Ask me in 5 years"] } }
         ]
       },
       party: {
@@ -924,7 +993,30 @@
           { id: 'q4', da: 'Hund eller kat?', vi: 'Chó hay mèo?', en: 'Dogs or cats?', decoys: { da: ['Hund', 'Kat', 'Begge', 'Ingen af delene'], vi: ['Chó', 'Mèo', 'Cả hai', 'Không nuôi'], en: ['Dogs', 'Cats', 'Both', 'Neither'] } },
           { id: 'q5', da: 'Hvad er din yndlingsdrink til en fest?', vi: 'Đồ uống yêu thích trong bữa tiệc?', en: 'Favorite party drink?', decoys: { da: ['Gin & Tonic', 'Øl', 'Vin', 'Sodavand / mocktail'], vi: ['Gin & Tonic', 'Bia', 'Rượu vang', 'Nước ngọt'], en: ['Gin & Tonic', 'Beer', 'Wine', 'Mocktail / soda'] } },
           { id: 'q6', da: 'Hvilken film har du set flest gange?', vi: 'Bộ phim bạn xem lại nhiều lần nhất?', en: 'Movie you have seen the most?', decoys: { da: ['Ringenes Herre', 'Harry Potter', 'Friends (serie)', 'Titanic'], vi: ['Chúa nhẫn', 'Harry Potter', 'Avengers', 'Titanic'], en: ['Lord of the Rings', 'Harry Potter', 'Avengers', 'Titanic'] } },
-          { id: 'q7', da: 'Er du den første eller sidste, der går hjem fra fest?', vi: 'Bạn thường về sớm hay ở lại cuối cùng?', en: 'First or last to leave a party?', decoys: { da: ['Den første', 'Den sidste', 'Lige i midten', 'Sniker mig ud!'], vi: ['Về đầu tiên', 'Ở lại cuối cùng', 'Giữa buổi', 'Chuồn êm!'], en: ['First to leave', 'Last to leave', 'Right in the middle', 'Irish exit!'] } }
+          { id: 'q7', da: 'Er du den første eller sidste, der går hjem fra fest?', vi: 'Bạn thường về sớm hay ở lại cuối cùng?', en: 'First or last to leave a party?', decoys: { da: ['Den første', 'Den sidste', 'Lige i midten', 'Sniker mig ud!'], vi: ['Về đầu tiên', 'Ở lại cuối cùng', 'Giữa buổi', 'Chuồn êm!'], en: ['First to leave', 'Last to leave', 'Right in the middle', 'Irish exit!'] } },
+          { id: 'q8', da: "Hvad er din yndlings-årstid?", vi: "Mùa yêu thích nhất của bạn?", en: "Favorite season of the year?", decoys: { da: ["Forår", "Sommer", "Efterår", "Vinter"], vi: ["Xuân", "Hạ", "Thu", "Đông"], en: ["Spring", "Summer", "Autumn", "Winter"] } },
+          { id: 'q9', da: "Kaffe eller te?", vi: "Cà phê hay trà?", en: "Coffee or tea?", decoys: { da: ["Kaffe", "Te", "Begge dele", "Ingen af delene"], vi: ["Cà phê", "Trà", "Cả hai", "Không uống cả hai"], en: ["Coffee", "Tea", "Both", "Neither"] } },
+          { id: 'q10', da: "Er du A-menneske eller B-menneske?", vi: "Bạn là người dậy sớm hay cú đêm?", en: "Early bird or night owl?", decoys: { da: ["A-menneske", "B-menneske", "Midt imellem", "Elsker bare at sove"], vi: ["Dậy sớm", "Cú đêm", "Ở giữa", "Chỉ thích ngủ"], en: ["Early bird", "Night owl", "In between", "Just love sleeping"] } },
+          { id: 'q11', da: "Ananas på pizza?", vi: "Pizza có dứa (thơm) không?", en: "Pineapple on pizza?", decoys: { da: ["Ja, elsker det!", "Nej, aldrig!", "Kan gå an", "Kun hvis jeg er sulten"], vi: ["Có, rất thích!", "Không bao giờ!", "Cũng tạm được", "Chỉ khi đói"], en: ["Yes, love it!", "No, never!", "It's okay", "Only if starving"] } },
+          { id: 'q12', da: "Hvad er din favorit-snack til en film?", vi: "Món ăn vặt yêu thích khi xem phim?", en: "Favorite movie snack?", decoys: { da: ["Popcorn", "Chips", "Bland-selv-slik", "Chokolade"], vi: ["Bắp rang bơ", "Snack khoai tây", "Kẹo dẻo", "Sô-cô-la"], en: ["Popcorn", "Chips", "Pick 'n' mix candy", "Chocolate"] } },
+          { id: 'q13', da: "Hvilken superkraft ville du vælge?", vi: "Bạn sẽ chọn siêu năng lực nào?", en: "Which superpower would you pick?", decoys: { da: ["At flyve", "At være usynlig", "Teleportere", "Stoppe tiden"], vi: ["Bay", "Tàng hình", "Dịch chuyển tức thời", "Dừng thời gian"], en: ["Flying", "Invisibility", "Teleportation", "Stop time"] } },
+          { id: 'q14', da: "Hvor meget er du på dansegulvet til en fest?", vi: "Bạn có hay ra sàn nhảy không?", en: "How much do you dance at parties?", decoys: { da: ["Først derude!", "Kun til de bedste sange", "Efter et par drinks", "Aldrig — sidder og snakker"], vi: ["Ra đầu tiên!", "Chỉ bài thật hay", "Sau vài ly", "Không — ngồi nói chuyện"], en: ["First one out!", "Only the best songs", "After a few drinks", "Never — prefer chatting"] } },
+          { id: 'q15', da: "Hvad er din drømme-weekend?", vi: "Cuối tuần mơ ước của bạn?", en: "Your dream weekend?", decoys: { da: ["Fest og venner", "Sofa og serier", "Tur i naturen", "Weekendtur til udlandet"], vi: ["Tiệc tùng cùng bạn bè", "Ở nhà xem phim", "Đi dã ngoại", "Du lịch nước ngoài"], en: ["Party & friends", "Couch & TV shows", "Trip in nature", "Weekend abroad"] } },
+          { id: 'q16', da: "Foretrækker du at ringe eller skrive SMS?", vi: "Bạn thích gọi điện hay nhắn tin?", en: "Prefer calling or texting?", decoys: { da: ["Altid skrive", "Altid ringe", "Talebeskeder", "Begge dele"], vi: ["Luôn nhắn tin", "Luôn gọi điện", "Tin nhắn thoại", "Cả hai"], en: ["Always text", "Always call", "Voice notes", "Both"] } },
+          { id: 'q17', da: "Hvad er din favorit-musikgenre?", vi: "Thể loại nhạc yêu thích?", en: "Favorite music genre?", decoys: { da: ["Pop", "Rock", "Hip-hop / R&B", "Lidt af det hele"], vi: ["Pop", "Rock", "Hip-hop / R&B", "Nghe tạp mọi thể loại"], en: ["Pop", "Rock", "Hip-hop / R&B", "A bit of everything"] } },
+          { id: 'q18', da: "Hvor god er du til at lave mad?", vi: "Bạn nấu ăn giỏi cỡ nào?", en: "How good are you at cooking?", decoys: { da: ["Mesterkok", "Rigtig god", "Kan klare det basale", "Takeaway redder mig"], vi: ["Đầu bếp chuyên nghiệp", "Khá giỏi", "Biết nấu cơ bản", "Đặt đồ ăn là chính"], en: ["Master chef", "Pretty good", "Basics only", "Takeaway saves me"] } },
+          { id: 'q19', da: "Brætspil eller videospil?", vi: "Board game hay game điện tử?", en: "Board games or video games?", decoys: { da: ["Brætspil", "Videospil", "Begge dele", "Ingen af delene"], vi: ["Board game", "Game điện tử", "Cả hai", "Không chơi"], en: ["Board games", "Video games", "Both", "Neither"] } },
+          { id: 'q20', da: "Hvad er din favorit-is?", vi: "Vị kem yêu thích nhất?", en: "Favorite ice cream flavor?", decoys: { da: ["Chokolade", "Vanilje", "Jordbær", "Pistacie / nougat"], vi: ["Sô-cô-la", "Vani", "Dâu tây", "Hạt dẻ cười"], en: ["Chocolate", "Vanilla", "Strawberry", "Pistachio / nougat"] } },
+          { id: 'q21', da: "Kommer du til tiden eller for sent?", vi: "Bạn thường đến đúng giờ hay trễ?", en: "Are you on time or late?", decoys: { da: ["Altid for tidligt", "Præcis til tiden", "5-10 min for sent", "Altid sidst!"], vi: ["Luôn đến sớm", "Đúng giờ", "Trễ 5-10 phút", "Luôn đến cuối cùng!"], en: ["Always early", "Right on time", "5-10 mins late", "Always last!"] } },
+          { id: 'q22', da: "Sødt eller salt?", vi: "Đồ ngọt hay đồ mặn?", en: "Sweet or savory?", decoys: { da: ["Sødt", "Salt", "Begge på én gang", "Kommer an på humøret"], vi: ["Ngọt", "Mặn", "Cả hai cùng lúc", "Tùy tâm trạng"], en: ["Sweet", "Savory", "Both at once", "Depends on mood"] } },
+          { id: 'q23', da: "Hvilket kontinent vil du helst besøge?", vi: "Châu lục bạn muốn đến nhất?", en: "Which continent do you want to visit most?", decoys: { da: ["Asien", "Nordamerika", "Europa", "Australien"], vi: ["Châu Á", "Bắc Mỹ", "Châu Âu", "Châu Úc"], en: ["Asia", "North America", "Europe", "Australia"] } },
+          { id: 'q24', da: "Hvordan har du det med gyserfilm?", vi: "Bạn thấy thế nào về phim kinh dị?", en: "How do you feel about horror movies?", decoys: { da: ["Elsker dem!", "Okay med andre", "Aldrig i livet!", "Kigger gennem fingrene"], vi: ["Rất thích!", "Ổn nếu xem cùng người khác", "Không bao giờ!", "Che mắt mà xem"], en: ["Love them!", "Okay with others", "No way!", "Peek through fingers"] } },
+          { id: 'q25', da: "Største svaghed ved en buffet?", vi: "Món bạn không thể cưỡng lại ở tiệc buffet?", en: "Biggest weakness at a buffet?", decoys: { da: ["Forretterne", "Kød og sauce", "Dessertbordet", "Tager lidt af alt"], vi: ["Khai vị", "Thịt nướng", "Bàn tráng miệng", "Lấy mỗi thứ một ít"], en: ["Starters", "Meat & sauce", "Dessert table", "A bit of everything"] } },
+          { id: 'q26', da: "Er du god til at holde på en hemmelighed?", vi: "Bạn có giữ bí mật giỏi không?", en: "Are you good at keeping secrets?", decoys: { da: ["100% — som en grav", "Ret god", "Kommer an på hvem", "Nej, fortæl mig intet!"], vi: ["100% kín tiếng", "Khá giỏi", "Tùy người", "Đừng kể tôi nghe!"], en: ["100% — like a vault", "Pretty good", "Depends who", "No, don't tell me!"] } },
+          { id: 'q27', da: "Morgenmad på sengen eller brunch ude?", vi: "Ăn sáng trên giường hay đi ăn brunch bên ngoài?", en: "Breakfast in bed or brunch out?", decoys: { da: ["Brunch ude", "Morgenmad på sengen", "Springer morgenmad over", "Bare kaffe"], vi: ["Đi ăn bên ngoài", "Ăn sáng trên giường", "Bỏ bữa sáng", "Chỉ cần cà phê"], en: ["Brunch out", "Breakfast in bed", "Skip breakfast", "Just coffee"] } },
+          { id: 'q28', da: "Hvilken app kan du ikke undvære?", vi: "Ứng dụng bạn không thể thiếu?", en: "App you can't live without?", decoys: { da: ["Spotify / musik", "Instagram / TikTok", "YouTube", "Beskeder / Messenger"], vi: ["Spotify / nhạc", "Instagram / TikTok", "YouTube", "Messenger / nhắn tin"], en: ["Spotify / music", "Instagram / TikTok", "YouTube", "Messages / Messenger"] } },
+          { id: 'q29', da: "iPhone eller Android?", vi: "iPhone hay Android?", en: "iPhone or Android?", decoys: { da: ["iPhone", "Android", "Begge er fine", "Helt ligeglad"], vi: ["iPhone", "Android", "Cả hai đều ổn", "Sao cũng được"], en: ["iPhone", "Android", "Both are fine", "Don't care"] } },
+          { id: 'q30', da: "Hvad er din favorit-drik om morgenen?", vi: "Đồ uống yêu thích buổi sáng?", en: "Favorite morning drink?", decoys: { da: ["Sort kaffe", "Kaffe med mælk", "Te", "Juice / vand"], vi: ["Cà phê đen", "Cà phê sữa", "Trà", "Nước ép / nước lọc"], en: ["Black coffee", "Coffee with milk", "Tea", "Juice / water"] } }
         ]
       },
       anniversary: {
@@ -936,12 +1028,36 @@
           { id: 'q4', da: 'Kaffe eller dessert først?', vi: 'Cà phê hay tráng miệng trước?', en: 'Coffee or dessert first?', decoys: { da: ['Dessert først', 'Kaffe først', 'Begge samtidigt', 'Bare kaffe'], vi: ['Tráng miệng', 'Cà phê', 'Cùng lúc', 'Chỉ cà phê'], en: ['Dessert first', 'Coffee first', 'Both at once', 'Just coffee'] } },
           { id: 'q5', da: 'Hvilket land vil du helst besøge næste gang?', vi: 'Đất nước bạn muốn đến tiếp theo?', en: 'Country you want to visit next?', decoys: { da: ['Vietnam', 'Italien', 'Japan', 'Norge'], vi: ['Việt Nam', 'Ý', 'Nhật Bản', 'Na Uy'], en: ['Vietnam', 'Italy', 'Japan', 'Norway'] } },
           { id: 'q6', da: 'Hvad laver du helst en søndag eftermiddag?', vi: 'Hoạt động yêu thích chiều Chủ nhật?', en: 'Favorite Sunday afternoon activity?', decoys: { da: ['Gåtur', 'Læse en bog', 'Se film/serie', 'Besøge familie'], vi: ['Đi dạo', 'Đọc sách', 'Xem phim', 'Thăm gia đình'], en: ['A walk', 'Reading', 'Movie/series', 'Visit family'] } },
-          { id: 'q7', da: 'Hvilken sang får dig altid i godt humør?', vi: 'Bài hát luôn làm bạn vui?', en: 'Song that always lifts your mood?', decoys: { da: ['ABBA', 'Queen', 'Kim Larsen', '80er-pop'], vi: ['ABBA', 'Queen', 'Nhạc trẻ', 'Nhạc 80s'], en: ['ABBA', 'Queen', 'Classic rock', '80s pop'] } }
+          { id: 'q7', da: 'Hvilken sang får dig altid i godt humør?', vi: 'Bài hát luôn làm bạn vui?', en: 'Song that always lifts your mood?', decoys: { da: ['ABBA', 'Queen', 'Kim Larsen', '80er-pop'], vi: ['ABBA', 'Queen', 'Nhạc trẻ', 'Nhạc 80s'], en: ['ABBA', 'Queen', 'Classic rock', '80s pop'] } },
+          { id: 'q8', da: "Hvad er din favorit-måde at fejre en mærkedag på?", vi: "Cách bạn thích ăn mừng ngày kỷ niệm nhất?", en: "Favorite way to celebrate a milestone?", decoys: { da: ["Stor fest", "Hyggelig middag", "Rejse med familien", "Stille og roligt derhjemme"], vi: ["Tiệc lớn", "Bữa tối ấm cúng", "Du lịch cùng gia đình", "Yên bình tại nhà"], en: ["Big party", "Cozy dinner", "Family trip", "Quietly at home"] } },
+          { id: 'q9', da: "Hvad drikker du helst til en god middag?", vi: "Bạn thích uống gì trong bữa tối ngon?", en: "Favorite drink with a nice dinner?", decoys: { da: ["Rødvin", "Hvidvin", "Øl", "Vand / sodavand"], vi: ["Rượu vang đỏ", "Rượu vang trắng", "Bia", "Nước lọc / nước ngọt"], en: ["Red wine", "White wine", "Beer", "Water / soda"] } },
+          { id: 'q10', da: "Er du A-menneske eller B-menneske?", vi: "Bạn là người dậy sớm hay cú đêm?", en: "Early bird or night owl?", decoys: { da: ["A-menneske", "B-menneske", "Midt imellem", "Skifter med årstiden"], vi: ["Dậy sớm", "Cú đêm", "Ở giữa", "Tùy theo mùa"], en: ["Early bird", "Night owl", "In between", "Depends on season"] } },
+          { id: 'q11', da: "Hvilken ferieform foretrækker du?", vi: "Hình thức du lịch yêu thích?", en: "Preferred vacation style?", decoys: { da: ["Strand og afslapning", "Storby og kultur", "Natur og vandring", "Sommerhus"], vi: ["Biển và nghỉ dưỡng", "Thành phố và văn hóa", "Thiên nhiên", "Nhà nghỉ cuối tuần"], en: ["Beach & relax", "City & culture", "Nature & hiking", "Summer cottage"] } },
+          { id: 'q12', da: "Hvad er din favorit-kage?", vi: "Loại bánh ngọt yêu thích?", en: "Favorite cake?", decoys: { da: ["Lagkage", "Chokoladekage", "Ostekage", "Æblekage"], vi: ["Bánh kem nhiều tầng", "Bánh sô-cô-la", "Bánh phô mai", "Bánh táo"], en: ["Layer cake", "Chocolate cake", "Cheesecake", "Apple cake"] } },
+          { id: 'q13', da: "Hvad er det bedste ved dagens fest?", vi: "Điều tuyệt nhất ở buổi tiệc hôm nay?", en: "Best part of today's celebration?", decoys: { da: ["Menneskerne", "Maden", "Talerne", "Stemningen og musikken"], vi: ["Mọi người", "Đồ ăn ngon", "Những bài phát biểu", "Không khí và âm nhạc"], en: ["The people", "The food", "The speeches", "Vibe & music"] } },
+          { id: 'q14', da: "Holder du selv gerne taler?", vi: "Bạn có thích phát biểu trước đám đông không?", en: "Do you enjoy giving speeches?", decoys: { da: ["Ja, gerne!", "Kun hvis jeg skal", "Skriver hellere et kort", "Aldrig!"], vi: ["Có, rất thích!", "Chỉ khi cần", "Thích viết thiệp hơn", "Không bao giờ!"], en: ["Yes, gladly!", "Only if needed", "Prefer writing a card", "Never!"] } },
+          { id: 'q15', da: "Hvad er din favorit-drik til velkomst?", vi: "Đồ uống khai vị yêu thích?", en: "Favorite welcome drink?", decoys: { da: ["Bobler / champagne", "Velkomstdrink", "Øl", "Alkoholfri"], vi: ["Rượu sâm panh", "Cocktail nhẹ", "Bia", "Không cồn"], en: ["Bubbles / champagne", "Welcome cocktail", "Beer", "Non-alcoholic"] } },
+          { id: 'q16', da: "Hvilket årti havde den bedste musik?", vi: "Thập niên nào có âm nhạc hay nhất?", en: "Which decade had the best music?", decoys: { da: ["70'erne", "80'erne", "90'erne", "00'erne / i dag"], vi: ["Thập niên 70", "Thập niên 80", "Thập niên 90", "2000s / hiện nay"], en: ["The 70s", "The 80s", "The 90s", "2000s / today"] } },
+          { id: 'q17', da: "Læser du helst bøger eller ser film?", vi: "Bạn thích đọc sách hay xem phim?", en: "Prefer reading books or watching movies?", decoys: { da: ["Film / serier", "Bøger", "Lydbøger", "Begge dele"], vi: ["Xem phim", "Đọc sách", "Sách nói", "Cả hai"], en: ["Movies / series", "Books", "Audiobooks", "Both"] } },
+          { id: 'q18', da: "Hvad er din favorit-højtid?", vi: "Ngày lễ yêu thích nhất của bạn?", en: "Favorite holiday of the year?", decoys: { da: ["Jul", "Nytår", "Påske", "Min egen fødselsdag"], vi: ["Giáng sinh", "Năm mới", "Lễ Phục sinh", "Sinh nhật mình"], en: ["Christmas", "New Year", "Easter", "My birthday"] } },
+          { id: 'q19', da: "Hund eller kat?", vi: "Chó hay mèo?", en: "Dogs or cats?", decoys: { da: ["Hund", "Kat", "Begge", "Ingen"], vi: ["Chó", "Mèo", "Cả hai", "Không"], en: ["Dogs", "Cats", "Both", "Neither"] } },
+          { id: 'q20', da: "Kaffe eller te?", vi: "Cà phê hay trà?", en: "Coffee or tea?", decoys: { da: ["Kaffe", "Te", "Begge", "Ingen"], vi: ["Cà phê", "Trà", "Cả hai", "Không"], en: ["Coffee", "Tea", "Both", "Neither"] } },
+          { id: 'q21', da: "Hvad er din bedste måde at slappe af på?", vi: "Cách thư giãn yêu thích nhất?", en: "Best way to unwind?", decoys: { da: ["God bog eller serie", "Gåtur i naturen", "Madlavning", "Lytte til musik"], vi: ["Đọc sách / xem phim", "Đi dạo", "Nấu ăn", "Nghe nhạc"], en: ["Book or show", "Walk in nature", "Cooking", "Listening to music"] } },
+          { id: 'q22', da: "Kommer du oftest til tiden?", vi: "Bạn có hay đi đúng giờ không?", en: "Are you usually on time?", decoys: { da: ["Altid for tidligt", "Lige til tiden", "Lidt for sent", "Kommer an på trafikken"], vi: ["Luôn đến sớm", "Đúng giờ", "Hơi trễ", "Tùy giao thông"], en: ["Always early", "Right on time", "A bit late", "Depends on traffic"] } },
+          { id: 'q23', da: "Hvad er din favorit-aktivitet i fritiden?", vi: "Hoạt động yêu thích lúc rảnh rỗi?", en: "Favorite free-time activity?", decoys: { da: ["Sport / motion", "Rejser", "Have / hus", "Tid med familie og venner"], vi: ["Thể thao", "Du lịch", "Làm vườn / nhà cửa", "Bên gia đình & bạn bè"], en: ["Sports / exercise", "Travel", "Home / garden", "Family & friends"] } },
+          { id: 'q24', da: "Foretrækker du at rejse med fly eller bil?", vi: "Bạn thích du lịch bằng máy bay hay ô tô?", en: "Prefer traveling by plane or car?", decoys: { da: ["Fly", "Bil", "Tog", "Begge dele"], vi: ["Máy bay", "Ô tô", "Tàu hỏa", "Cả hai"], en: ["Plane", "Car", "Train", "Both"] } },
+          { id: 'q25', da: "Sødt eller salt?", vi: "Đồ ngọt hay đồ mặn?", en: "Sweet or savory?", decoys: { da: ["Sødt", "Salt", "Begge", "Frugt"], vi: ["Ngọt", "Mặn", "Cả hai", "Trái cây"], en: ["Sweet", "Savory", "Both", "Fruit"] } },
+          { id: 'q26', da: "Hvad er din drømmebil / transportmiddel?", vi: "Phương tiện mơ ước của bạn?", en: "Dream way to get around?", decoys: { da: ["Elbil", "Cyklen", "Sportsvogn", "Autocamper"], vi: ["Xe điện", "Xe đạp", "Xe thể thao", "Xe cắm trại"], en: ["Electric car", "Bicycle", "Sports car", "Camper van"] } },
+          { id: 'q27', da: "Middag ude eller hjemmelavet?", vi: "Ăn tối ngoài hàng hay tự nấu?", en: "Dinner out or home-cooked?", decoys: { da: ["Hjemmelavet", "Restaurant", "Begge dele", "Grill i haven"], vi: ["Tự nấu", "Nhà hàng", "Cả hai", "Nướng BBQ"], en: ["Home-cooked", "Restaurant", "Both", "BBQ in the garden"] } },
+          { id: 'q28', da: "Hvilken superkraft ville du helst have?", vi: "Siêu năng lực bạn muốn có nhất?", en: "Which superpower would you pick?", decoys: { da: ["Teleportere", "At flyve", "Læse tanker", "Stoppe tiden"], vi: ["Dịch chuyển", "Bay", "Đọc suy nghĩ", "Dừng thời gian"], en: ["Teleport", "Fly", "Read minds", "Stop time"] } },
+          { id: 'q29', da: "Hvad er din yndlings-snack?", vi: "Món ăn vặt yêu thích?", en: "Favorite snack?", decoys: { da: ["Nødder", "Chokolade", "Chips", "Ost og kiks"], vi: ["Các loại hạt", "Sô-cô-la", "Khoai tây chiên", "Phô mai & bánh quy"], en: ["Nuts", "Chocolate", "Chips", "Cheese & crackers"] } },
+          { id: 'q30', da: "Klar til at danse senere i aften?", vi: "Bạn có sẵn sàng nhảy tối nay không?", en: "Ready to dance later tonight?", decoys: { da: ["Ja, helt sikkert!", "Måske én sang", "Kigger bare på", "Kun hvis musikken er god"], vi: ["Chắc chắn rồi!", "Có thể 1 bài", "Chỉ ngồi xem", "Tùy nhạc hay không"], en: ["Yes, definitely!", "Maybe one song", "Just watching", "If the music is good"] } }
         ]
       }
     };
 
     const getQuizPack = (themeId) => QUIZ_PACKS[themeId] || QUIZ_PACKS.party;
+    const drawRandomQuizIds = (themeId, count = 7) => shuffle(getQuizPack(themeId).questions).slice(0, count).map((q) => q.id);
     const R23 = {
       da: {
         prepBadge: 'Runde 2 · Forberedelse',
@@ -1000,7 +1116,16 @@
         revealedPill: '✓ Afsløret',
         finishedPill: '🏆 Slut',
         timeUpPill: '⏰ Tid slut',
-        waitingVoting: 'Venter på at værten starter foto-finalen…'
+        waitingVoting: 'Venter på at værten starter foto-finalen…',
+        votingBadge: 'RUNDE 3 · FINALE · +10 PT PR. STEMME',
+        votingTitle: 'Stem på det bedste foto (Top 5)',
+        votingSub: 'Alle billeder er anonyme — navne afsløres først på vinder-podiet! Du kan ikke stemme på dig selv.',
+        podiumCdBadge: 'FINALEN ER AFGJORT',
+        podiumCdTitle: 'Vinderen afsløres om…',
+        podiumCdSub: 'Saml gæsterne og gør klar til præmieoverrækkelsen!',
+        podiumRevBadge: 'SIDEQUEST VINDERE',
+        podiumRevTitle: 'Tillykke til Top 3! 🎉',
+        podiumGoLb: 'Se fuld scoreliste'
       },
       vi: {
         prepBadge: 'Vòng 2 · Chuẩn bị',
@@ -1059,7 +1184,16 @@
         revealedPill: '✓ Đã mở',
         finishedPill: '🏆 Xong',
         timeUpPill: '⏰ Hết giờ',
-        waitingVoting: 'Đang chờ chủ tiệc bắt đầu vòng chung kết ảnh…'
+        waitingVoting: 'Đang chờ chủ tiệc bắt đầu vòng chung kết ảnh…',
+        votingBadge: 'VÒNG 3 · CHUNG KẾT · +10 Đ MỖI PHIẾU',
+        votingTitle: 'Bình chọn bức ảnh đẹp nhất (Top 5)',
+        votingSub: 'Tất cả ảnh đều ẩn danh — tên chỉ lộ trên bục vinh quang! Bạn không thể tự bầu cho mình.',
+        podiumCdBadge: 'CHUNG KẾT ĐÃ XONG',
+        podiumCdTitle: 'Người chiến thắng sẽ lộ diện sau…',
+        podiumCdSub: 'Mọi người hãy tập trung và sẵn sàng trao giải nhé!',
+        podiumRevBadge: 'NHÀ VÔ ĐỊCH SIDEQUEST',
+        podiumRevTitle: 'Chúc mừng Top 3! 🎉',
+        podiumGoLb: 'Xem bảng xếp hạng đầy đủ'
       },
       en: {
         prepBadge: 'Round 2 · Prep',
@@ -1118,7 +1252,16 @@
         revealedPill: '✓ Revealed',
         finishedPill: '🏆 Done',
         timeUpPill: '⏰ Time up',
-        waitingVoting: 'Waiting for host to start the photo finale…'
+        waitingVoting: 'Waiting for host to start the photo finale…',
+        votingBadge: 'ROUND 3 · FINALE · +10 PT PER VOTE',
+        votingTitle: 'Vote for the best photo (Top 5)',
+        votingSub: 'All photos are anonymous — names reveal on the podium! You cannot vote for yourself.',
+        podiumCdBadge: 'THE FINALE IS IN',
+        podiumCdTitle: 'Winner revealed in…',
+        podiumCdSub: 'Gather everyone and get ready for the award ceremony!',
+        podiumRevBadge: 'SIDEQUEST WINNERS',
+        podiumRevTitle: 'Congrats to the Top 3! 🎉',
+        podiumGoLb: 'View full leaderboard'
       }
     };
     const r23 = () => R23[state.lang] || R23.da;
@@ -1290,6 +1433,7 @@
       lastQuizStartedAt: null,
       forceCheckin: false,
       selectedCoupleQIds: [],
+      selectedPartyQIds: [],
       quizDraftDirty: false
     };
     state.demoPlayers = createDemoPlayers(state.themeId, state.missionCount);
@@ -1383,6 +1527,7 @@
           swapsEnabled: state.swapsEnabled,
           ...(state.hostId ? { hostId: state.hostId } : {}),
           ...(state.hostPin ? { hostPin: state.hostPin } : {}),
+          ...(Array.isArray(state.selectedPartyQIds) && state.selectedPartyQIds.length === 7 ? { selectedQuizIds: state.selectedPartyQIds } : {}),
           ...extra
         });
       } catch (e) { console.warn('Firebase room config sync:', e); }
@@ -1445,9 +1590,27 @@
           render();
         }
       });
-      unsubTheme = onValue(ref(db, `sidequest/rooms/${roomId}/theme`), (snap) => {
+      unsubTheme = onValue(ref(db, `sidequest/rooms/${roomId}/theme`), async (snap) => {
         const tId = snap.val();
-        if (tId && THEMES[tId] && tId !== state.themeId) { state.themeId = tId; render(); }
+        if (tId && THEMES[tId] && tId !== state.themeId) {
+          state.themeId = tId;
+          state.quizDraft = {};
+          state.quizDraftDirty = false;
+          state.lastQuizFormKey = '';
+          state.selectedCoupleQIds = [];
+          state.selectedPartyQIds = [];
+          state.demoPlayers = createDemoPlayers(tId, state.missionCount);
+          if (state.currentPlayer) {
+            const hasValidMission = state.currentPlayer.missions.some((m) => Boolean(findMission(tId, m.id)));
+            if (!hasValidMission) {
+              state.currentPlayer.missions = dealHand(tId, state.missionCount, state.allowPhotosFromStart);
+              state.currentPlayer.swapsLeft = state.swapsEnabled ? state.maxSwaps : 0;
+              state.currentPlayer.updatedAt = Date.now();
+              await syncPlayerToFirebase(roomId, state.currentPlayer);
+            }
+          }
+          render();
+        }
       });
       let hadRoom = false;
       unsubRoomConfig = onValue(ref(db, `sidequest/rooms/${roomId}`), (snap) => {
@@ -1460,6 +1623,16 @@
         }
         hadRoom = true;
         if (cfg.phase && (cfg.phase === 'lobby' || cfg.phase === 'active' || cfg.phase === 'quiz' || cfg.phase === 'voting' || cfg.phase === 'podium')) state.phase = cfg.phase;
+        if (typeof cfg.missionCount === 'number' && [5, 7, 10].includes(cfg.missionCount) && cfg.missionCount !== state.missionCount) {
+          state.missionCount = cfg.missionCount;
+          state.demoPlayers = createDemoPlayers(state.themeId, state.missionCount);
+          if (state.currentPlayer && state.phase === 'lobby' && state.currentPlayer.missions.length !== state.missionCount) {
+            state.currentPlayer.missions = dealHand(state.themeId, state.missionCount, state.allowPhotosFromStart);
+            state.currentPlayer.swapsLeft = state.swapsEnabled ? state.maxSwaps : 0;
+            state.currentPlayer.updatedAt = Date.now();
+            syncPlayerToFirebase(roomId, state.currentPlayer);
+          }
+        }
         if (typeof cfg.revealThreshold === 'number') state.revealThreshold = cfg.revealThreshold;
         if (typeof cfg.gameDurationMinutes === 'number') state.gameDurationMinutes = cfg.gameDurationMinutes;
         if (typeof cfg.gameStartedAt === 'number' || cfg.gameStartedAt === null) state.gameStartedAt = cfg.gameStartedAt;
@@ -1472,6 +1645,9 @@
           if (cfg.hostId === getDeviceId()) state.isHost = true;
         }
         if (typeof cfg.hostPin === 'string') state.hostPin = cfg.hostPin;
+        if (Array.isArray(cfg.selectedQuizIds) && cfg.selectedQuizIds.length === 7) {
+          state.selectedPartyQIds = [...cfg.selectedQuizIds];
+        }
         if (typeof cfg.lobbyMinutes === 'number') state.lobbyMinutes = cfg.lobbyMinutes;
         if (state.phase === 'lobby') {
           if (state.lobbyMinutes === 0) {
@@ -1882,7 +2058,16 @@
     }
 
     function getActiveLobbyQuestions(pack, coupleMode) {
-      if (!coupleMode || pack.questions.length <= 7) {
+      if (pack.questions.length <= 7) {
+        return pack.questions.slice(0, 7);
+      }
+      if (!coupleMode) {
+        const validParty = Array.isArray(state.selectedPartyQIds) && state.selectedPartyQIds.length === 7 && state.selectedPartyQIds.every((id) => pack.questions.some((q) => q.id === id))
+          ? state.selectedPartyQIds
+          : null;
+        if (validParty) {
+          return validParty.map((id) => pack.questions.find((q) => q.id === id)).filter(Boolean);
+        }
         return pack.questions.slice(0, 7);
       }
       const rawSaved = state.quizAnswers.couple && Array.isArray(state.quizAnswers.couple.selectedIds)
@@ -2000,6 +2185,7 @@
         if (canSwap) {
           inputsWrap.querySelectorAll('[data-lq-swap]').forEach((btn) => {
             btn.onclick = () => {
+              if (!coupleMode || !state.isHost) return;
               const slotIdx = Number(btn.dataset.lqSwap);
               const used = new Set(state.selectedCoupleQIds);
               const unused = pack.questions.filter((q) => !used.has(q.id));
@@ -2112,11 +2298,12 @@
           return;
         }
       } else {
+        const activePartyQs = getActiveLobbyQuestions(pack, false);
         let entries = Object.values(state.quizAnswers || {}).filter((e) => e && e.id !== 'couple' && e.answers && Object.keys(e.answers).length > 0);
         if (entries.length === 0 && state.demoEnabled) {
           entries = state.demoPlayers.map((dp, i) => {
             const ans = {};
-            pack.questions.forEach((q, qi) => { ans[q.id] = (i + qi) % 4; });
+            activePartyQs.forEach((q, qi) => { ans[q.id] = (i + qi) % 4; });
             return { id: dp.id, name: dp.name, answers: ans };
           });
         }
@@ -2125,8 +2312,8 @@
           return;
         }
 
-        // Pick up to 7 questions, max 1 per guest while possible
-        const shuffledQ = shuffle(pack.questions);
+        // Pick up to 7 questions from the active room set, max 1 per guest while possible
+        const shuffledQ = shuffle(activePartyQs);
         const usageCount = {};
         entries.forEach((e) => { usageCount[e.id] = 0; });
 
@@ -2455,6 +2642,9 @@
       const statusNote = document.getElementById('voting-status-note');
       const hostCtrls = document.getElementById('voting-host-controls');
       const simBtn = document.getElementById('voting-sim-btn');
+      const vBadge = document.getElementById('voting-badge'); if (vBadge) vBadge.textContent = tx.votingBadge;
+      const vTitle = document.getElementById('voting-title'); if (vTitle) vTitle.textContent = tx.votingTitle;
+      const vSub = document.getElementById('voting-sub'); if (vSub) vSub.textContent = tx.votingSub;
 
       if (!fd || !Array.isArray(fd.finalists) || fd.finalists.length === 0) {
         list.innerHTML = `<p class="text-center text-xs opacity-75">${escapeHtml(tx.waitingVoting)}</p>`;
@@ -2615,6 +2805,14 @@
       const cdBox = document.getElementById('podium-countdown-box');
       const revBox = document.getElementById('podium-revealed-box');
       const hostRevWrap = document.getElementById('podium-host-reveal-wrap');
+      const tx = r23();
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('podium-cd-badge', tx.podiumCdBadge);
+      setTxt('podium-cd-title', tx.podiumCdTitle);
+      setTxt('podium-cd-sub', tx.podiumCdSub);
+      setTxt('podium-rev-badge', tx.podiumRevBadge);
+      setTxt('podium-rev-title', tx.podiumRevTitle);
+      setTxt('podium-go-lb-btn', tx.podiumGoLb);
       if (!fd) return;
 
       const isRevealed = Boolean(fd.podiumRevealed) || (fd.podiumEndsAt && Date.now() >= fd.podiumEndsAt);
@@ -2841,7 +3039,8 @@
         btn.innerHTML = `<span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[11px]" style="background:${th.vars['--bg-grad-1']};color:${th.vars['--accent']};border:1px solid ${th.vars['--accent']};">${th.monogram}</span><span class="truncate">${th.label[state.lang]}</span>`;
         btn.onclick = async () => {
           state.themeId = th.id;
-          state.lastQuizFormKey = ''; state.selectedCoupleQIds = []; state.quizDraftDirty = false; state.finaleData = null; state.finaleVotes = {}; state.myFinaleVote = null; state.podiumConfettiFired = false;
+          state.quizAnswers = {}; state.quizDraft = {}; state.lastQuizFormKey = ''; state.selectedCoupleQIds = []; state.selectedPartyQIds = []; state.quizDraftDirty = false; state.finaleData = null; state.finaleVotes = {}; state.myFinaleVote = null; state.podiumConfettiFired = false;
+          if (state.roomId && state.isHost) { try { await set(ref(db, `sidequest/rooms/${state.roomId}/quizAnswers`), null); } catch (e) {} }
           state.demoPlayers = createDemoPlayers(th.id, state.missionCount);
           if (isCoupleTheme(th.id) && state.isHost) {
             state.hostParticipates = false;
@@ -2857,6 +3056,10 @@
             state.currentPlayer.missions = dealHand(th.id, state.missionCount);
             state.currentPlayer.swapsLeft = state.swapsEnabled ? state.maxSwaps : 0;
             await syncPlayerToFirebase(state.roomId, state.currentPlayer);
+          }
+          if (state.isHost) {
+            if (isCoupleTheme(th.id)) state.selectedCoupleQIds = drawRandomQuizIds(th.id, 7);
+            else state.selectedPartyQIds = drawRandomQuizIds(th.id, 7);
           }
           await syncRoomConfigToFirebase(state.roomId, state.lobbyMinutes === 0 ? { lobbyEndsAt: null } : {});
           render(); renderAdmin(); showToast(t.toastTheme(th.label[state.lang]));
@@ -2912,7 +3115,7 @@
       state.unlockAllChapters = false;
       state.lobbySecondsLeft = state.lobbyMinutes * 60;
       lastUnlockedCount = -1;
-      state.quizAnswers = {}; state.quizData = null; state.quizPicks = {}; state.myQuizPicks = {}; state.scoredQuizIdxs = {}; state.quizDraft = {}; state.lastQuizFormKey = ''; state.finaleData = null; state.finaleVotes = {}; state.myFinaleVote = null; state.podiumConfettiFired = false; state.hostId = null; state.hostPin = null; state.hostUnlockedRoom = null; state.lastQuizStartedAt = null; state.forceCheckin = false; state.selectedCoupleQIds = []; state.quizDraftDirty = false;
+      state.quizAnswers = {}; state.quizData = null; state.quizPicks = {}; state.myQuizPicks = {}; state.scoredQuizIdxs = {}; state.quizDraft = {}; state.lastQuizFormKey = ''; state.finaleData = null; state.finaleVotes = {}; state.myFinaleVote = null; state.podiumConfettiFired = false; state.hostId = null; state.hostPin = null; state.hostUnlockedRoom = null; state.lastQuizStartedAt = null; state.forceCheckin = false; state.selectedCoupleQIds = []; state.selectedPartyQIds = []; state.quizDraftDirty = false;
       state.activeTab = 'missions';
       document.getElementById('room-code-input').value = '';
       updateRoomShareUI(null);
@@ -2995,6 +3198,7 @@
             if (cfg.phase && ['lobby', 'active', 'quiz', 'voting', 'podium'].includes(cfg.phase)) state.phase = cfg.phase;
             if (typeof cfg.hostId === 'string') state.hostId = cfg.hostId;
             if (typeof cfg.hostPin === 'string') state.hostPin = cfg.hostPin;
+            if (Array.isArray(cfg.selectedQuizIds) && cfg.selectedQuizIds.length === 7) state.selectedPartyQIds = [...cfg.selectedQuizIds];
             state.isHost = Boolean(cfg.hostId === myDeviceId || state.hostUnlockedRoom === rCode);
           } else {
             isNewRoom = true;
@@ -3009,9 +3213,14 @@
       }
       state.roomId = rCode;
       state.forceCheckin = false;
-      if (isNewRoom && isCoupleTheme(state.themeId)) {
-        state.lobbyMinutes = 0;
-        state.lobbySecondsLeft = 0;
+      if (isNewRoom) {
+        if (isCoupleTheme(state.themeId)) {
+          state.lobbyMinutes = 0;
+          state.lobbySecondsLeft = 0;
+          state.selectedCoupleQIds = drawRandomQuizIds(state.themeId, 7);
+        } else {
+          state.selectedPartyQIds = drawRandomQuizIds(state.themeId, 7);
+        }
       }
       if (state.isHost && isCoupleTheme(state.themeId)) {
         state.hostParticipates = false;
@@ -3202,6 +3411,9 @@
           state.hostId = getDeviceId();
           state.hostPin = state.hostPin || generateHostPin();
           state.hostUnlockedRoom = rCode;
+          if (!isCoupleTheme(state.themeId)) {
+            state.selectedPartyQIds = drawRandomQuizIds(state.themeId, 7);
+          }
         }
         const pid = localStorage.getItem('sq_pid') || ('p_' + Math.random().toString(36).slice(2, 8));
         localStorage.setItem('sq_pid', pid);
@@ -3245,7 +3457,7 @@
 
     document.getElementById('save-lobby-quiz-btn').onclick = saveLobbyQuizAnswers;
     document.getElementById('admin-start-quiz-btn').onclick = async () => { closeAdmin(); await startQuizRound(); };
-    document.getElementById('host-open-admin-inline').onclick = () => { state.isHost = true; renderAdmin(); document.getElementById('admin-modal').classList.remove('hidden'); document.getElementById('admin-modal').classList.add('flex'); };
+    document.getElementById('host-open-admin-inline').onclick = () => { document.getElementById('open-admin-btn').click(); };
     document.getElementById('quiz-reveal-btn').onclick = async () => {
       if (!state.roomId || !state.quizData) return;
       if (state.demoEnabled && firebasePlayers.length === 0) {
