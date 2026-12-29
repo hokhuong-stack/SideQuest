@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SideQuest (v26) — Social Party Game</title>
+  <title>SideQuest (v27) — Social Party Game</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -200,6 +200,7 @@
     }
     .kahoot-btn:hover:not(:disabled) { filter: brightness(1.07); }
     .kahoot-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22); }
+    .kahoot-btn:disabled { cursor: not-allowed; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.16); }
     .kahoot-red { background: linear-gradient(135deg, #e21b3c, #b91c1c); }
     .kahoot-blue { background: linear-gradient(135deg, #1368ce, #1d4ed8); }
     .kahoot-yellow { background: linear-gradient(135deg, #d89e00, #b45309); }
@@ -268,7 +269,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1">
             <h1 class="text-[13px] font-extrabold tracking-tight whitespace-nowrap sm:text-base">SideQuest</h1>
-            <span id="app-version" class="brand-ver">v26</span>
+            <span id="app-version" class="brand-ver">v27</span>
             <span id="phase-badge" class="hidden shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:inline-block" style="background: var(--accent-soft); color: var(--accent);">LOBBY</span>
           </div>
           <p id="header-theme-name" class="truncate text-[10px] font-medium sm:text-[11px]" style="color: var(--text-muted);">Alm. fest</p>
@@ -467,7 +468,7 @@
               <h2 id="quiz-round-title" class="mt-1 text-lg font-extrabold sm:text-xl">Kender du gæsterne bedst?</h2>
             </div>
             <div class="flex shrink-0 items-center gap-2">
-              <span id="quiz-timer-pill" class="rounded-full px-3 py-1 text-xs font-black tabular-nums" style="background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);">⏱ 20s</span>
+              <span id="quiz-timer-pill" class="rounded-full px-3 py-1 text-xs font-black tabular-nums" style="background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);">⏱ 30s</span>
               <span id="quiz-q-counter" class="accent-outline rounded-full px-3 py-1 text-xs font-extrabold">1 / 7</span>
             </div>
           </div>
@@ -751,7 +752,7 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getDatabase, ref, get, set, update, remove, onValue } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
 
-    const APP_VERSION = 'v26';
+    const APP_VERSION = 'v27';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     const firebaseConfig = {
@@ -827,7 +828,7 @@
     const POINTS_PER_VOTE = 10;
     const PODIUM_WAIT_SEC = 5 * 60;
     const QUIZ_SPEED_BONUS = 5;
-    const QUIZ_DURATION_SEC = 20;
+    const QUIZ_DURATION_SEC = 30;
     const KAHOOT_STYLES = [
       { cls: 'kahoot-red', icon: '▲' },
       { cls: 'kahoot-blue', icon: '◆' },
@@ -2378,10 +2379,30 @@
       if (!qd || !pill || !bar) return;
       const dur = Number(qd.questionDurationSec || QUIZ_DURATION_SEC);
       const tx = r23();
+      const applyLockedUI = () => {
+        pill.textContent = tx.timeUpPill;
+        pill.style.background = 'rgba(225, 29, 72, 0.22)';
+        pill.style.color = 'var(--danger)';
+        pill.style.borderColor = 'var(--danger)';
+        bar.style.width = '0%';
+        bar.style.background = 'var(--danger)';
+        const opts = document.querySelectorAll('#quiz-options-list button');
+        opts.forEach((b) => {
+          b.disabled = true;
+          if (!b.classList.contains('kahoot-picked')) b.classList.add('kahoot-dim');
+        });
+        const stEl = document.getElementById('quiz-pick-status');
+        if (stEl && stEl.textContent === tx.chooseAnswer) stEl.textContent = tx.timeUp;
+      };
+      if (qd.status === 'locked') {
+        applyLockedUI();
+        return;
+      }
       if (qd.status !== 'open') {
         pill.textContent = qd.status === 'revealed' ? tx.revealedPill : tx.finishedPill;
         pill.style.background = 'var(--badge-bg)';
         pill.style.color = 'var(--text-secondary)';
+        pill.style.borderColor = 'var(--border)';
         bar.style.width = '0%';
         return;
       }
@@ -2396,14 +2417,11 @@
         pill.style.borderColor = 'var(--danger)';
         bar.style.background = 'var(--danger)';
       } else if (remInt <= 0) {
-        pill.style.background = 'rgba(225, 29, 72, 0.22)';
-        pill.style.color = 'var(--danger)';
-        pill.style.borderColor = 'var(--danger)';
-        bar.style.background = 'var(--danger)';
-        const opts = document.querySelectorAll('#quiz-options-list button');
-        opts.forEach((b) => { b.disabled = true; });
-        const stEl = document.getElementById('quiz-pick-status');
-        if (stEl && stEl.textContent === tx.chooseAnswer) stEl.textContent = tx.timeUp;
+        applyLockedUI();
+        if (state.isHost && state.roomId) {
+          qd.status = 'locked';
+          update(ref(db, `sidequest/rooms/${state.roomId}/quiz`), { status: 'locked' }).catch(() => {});
+        }
       } else {
         pill.style.background = 'var(--accent-soft)';
         pill.style.color = 'var(--accent)';
@@ -2485,7 +2503,7 @@
       const p = state.currentPlayer;
       const rawMyPick = p ? (state.myQuizPicks[idx] || (state.quizPicks[idx] && state.quizPicks[idx][p.id])) : null;
       const myIdx = extractPickIndex(rawMyPick, q);
-      const timeUp = qd.status === 'open' && getQuizRemainingSec() <= 0;
+      const timeUp = qd.status === 'locked' || (qd.status === 'open' && getQuizRemainingSec() <= 0);
 
       const subjLabel = (q.subjectName && typeof q.subjectName === 'object')
         ? (q.subjectName[state.lang] || q.subjectName.da)
@@ -2528,6 +2546,8 @@
           extraCls = isCorrect ? 'kahoot-correct' : 'kahoot-dim';
         } else if (isPicked) {
           extraCls = 'kahoot-picked';
+        } else if (timeUp) {
+          extraCls = 'kahoot-dim';
         } else if (myIdx !== null) {
           extraCls = 'opacity-70';
         }
@@ -2543,7 +2563,7 @@
           </div>
         `;
         btn.onclick = async () => {
-          if (revealed || isHostBlocked || !p || getQuizRemainingSec() <= 0) return;
+          if (qd.status !== 'open' || revealed || isHostBlocked || !p || getQuizRemainingSec() <= 0) return;
           const dur = Number(qd.questionDurationSec || QUIZ_DURATION_SEC);
           const speedRatio = Math.max(0, Math.min(1, getQuizRemainingSec() / dur));
           const pickPayload = { answerIdx: optIdx, at: Date.now(), speedRatio };
