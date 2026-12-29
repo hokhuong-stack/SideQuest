@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SideQuest (v22) — Social Party Game</title>
+  <title>SideQuest (v23) — Social Party Game</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -268,7 +268,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1">
             <h1 class="text-[13px] font-extrabold tracking-tight whitespace-nowrap sm:text-base">SideQuest</h1>
-            <span id="app-version" class="brand-ver">v22</span>
+            <span id="app-version" class="brand-ver">v23</span>
             <span id="phase-badge" class="hidden shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:inline-block" style="background: var(--accent-soft); color: var(--accent);">LOBBY</span>
           </div>
           <p id="header-theme-name" class="truncate text-[10px] font-medium sm:text-[11px]" style="color: var(--text-muted);">Alm. fest</p>
@@ -751,7 +751,7 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getDatabase, ref, get, set, update, remove, onValue } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
 
-    const APP_VERSION = 'v22';
+    const APP_VERSION = 'v23';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     const firebaseConfig = {
@@ -996,7 +996,11 @@
         hostSpectatorTitle: 'Du styrer spillet (tilskuer)',
         hostCoupleDesc: 'I deltager ikke som almindelige spillere — vælg i stedet 7 hemmelige svar herunder til Runde 2.',
         hostSpecDesc: 'Brug kontrolpanelet for at starte missioner eller Runde 2.',
-        waitingStart: 'Venter på vært'
+        waitingStart: 'Venter på vært',
+        revealedPill: '✓ Afsløret',
+        finishedPill: '🏆 Slut',
+        timeUpPill: '⏰ Tid slut',
+        waitingVoting: 'Venter på at værten starter foto-finalen…'
       },
       vi: {
         prepBadge: 'Vòng 2 · Chuẩn bị',
@@ -1051,7 +1055,11 @@
         hostSpectatorTitle: 'Bạn đang điều khiển trò chơi',
         hostCoupleDesc: 'Hai bạn không thi như khách — hãy chọn 7 đáp án bí mật bên dưới cho Vòng 2.',
         hostSpecDesc: 'Dùng bảng điều khiển để bắt đầu nhiệm vụ hoặc Vòng 2.',
-        waitingStart: 'Chờ chủ tiệc'
+        waitingStart: 'Chờ chủ tiệc',
+        revealedPill: '✓ Đã mở',
+        finishedPill: '🏆 Xong',
+        timeUpPill: '⏰ Hết giờ',
+        waitingVoting: 'Đang chờ chủ tiệc bắt đầu vòng chung kết ảnh…'
       },
       en: {
         prepBadge: 'Round 2 · Prep',
@@ -1106,7 +1114,11 @@
         hostSpectatorTitle: 'You are hosting (spectator)',
         hostCoupleDesc: 'You do not compete as players — pick 7 secret answers below for Round 2.',
         hostSpecDesc: 'Use the control panel to start missions or Round 2.',
-        waitingStart: 'Waiting for host'
+        waitingStart: 'Waiting for host',
+        revealedPill: '✓ Revealed',
+        finishedPill: '🏆 Done',
+        timeUpPill: '⏰ Time up',
+        waitingVoting: 'Waiting for host to start the photo finale…'
       }
     };
     const r23 = () => R23[state.lang] || R23.da;
@@ -1277,7 +1289,8 @@
       hostUnlockedRoom: null,
       lastQuizStartedAt: null,
       forceCheckin: false,
-      selectedCoupleQIds: []
+      selectedCoupleQIds: [],
+      quizDraftDirty: false
     };
     state.demoPlayers = createDemoPlayers(state.themeId, state.missionCount);
 
@@ -1428,9 +1441,6 @@
         const isTyping = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && !ae.disabled;
         if (isTyping && state.activeTab === 'missions' && state.phase === 'active') {
           // Avoid wiping #missions-list while player is typing witness/text proof
-        } else if (isTyping && state.activeTab === 'missions' && state.phase === 'lobby' && ae.dataset && ae.dataset.lqId) {
-          // Only refresh lobby avatar chips without disturbing quiz draft input
-          renderLobbyAndMissions();
         } else {
           render();
         }
@@ -1474,6 +1484,9 @@
       });
       unsubQuizAnswers = onValue(ref(db, `sidequest/rooms/${roomId}/quizAnswers`), (snap) => {
         state.quizAnswers = snap.val() || {};
+        if (!state.quizDraftDirty) {
+          state.lastQuizFormKey = '';
+        }
         if (state.phase === 'lobby') renderLobbyQuizCard();
       });
       unsubQuiz = onValue(ref(db, `sidequest/rooms/${roomId}/quiz`), (snap) => {
@@ -1872,15 +1885,22 @@
       if (!coupleMode || pack.questions.length <= 7) {
         return pack.questions.slice(0, 7);
       }
-      const savedIds = (state.quizAnswers.couple && Array.isArray(state.quizAnswers.couple.selectedIds))
+      const rawSaved = state.quizAnswers.couple && Array.isArray(state.quizAnswers.couple.selectedIds)
         ? state.quizAnswers.couple.selectedIds
         : null;
-      if (!Array.isArray(state.selectedCoupleQIds) || state.selectedCoupleQIds.length !== 7) {
-        if (savedIds && savedIds.length === 7 && savedIds.every((id) => pack.questions.some((q) => q.id === id))) {
-          state.selectedCoupleQIds = [...savedIds];
-        } else {
-          state.selectedCoupleQIds = pack.questions.slice(0, 7).map((q) => q.id);
-        }
+      const validSaved = rawSaved && rawSaved.length === 7 && rawSaved.every((id) => pack.questions.some((q) => q.id === id))
+        ? rawSaved
+        : null;
+
+      if (!state.isHost) {
+        const ids = validSaved || pack.questions.slice(0, 7).map((q) => q.id);
+        return ids.map((id) => pack.questions.find((q) => q.id === id)).filter(Boolean);
+      }
+
+      if (!state.quizDraftDirty && validSaved) {
+        state.selectedCoupleQIds = [...validSaved];
+      } else if (!Array.isArray(state.selectedCoupleQIds) || state.selectedCoupleQIds.length !== 7) {
+        state.selectedCoupleQIds = validSaved ? [...validSaved] : pack.questions.slice(0, 7).map((q) => q.id);
       }
       return state.selectedCoupleQIds
         .map((id) => pack.questions.find((q) => q.id === id))
@@ -1935,9 +1955,8 @@
       const canSwap = coupleMode && state.isHost && pack.questions.length > 7;
 
       if (state.lastQuizFormKey !== formKey) {
-        const isFirstLoadForOwner = !state.lastQuizFormKey.startsWith(`${state.roomId}_${state.themeId}_`) || !state.lastQuizFormKey.includes(`_${ownerKey}_`);
         state.lastQuizFormKey = formKey;
-        if (isFirstLoadForOwner) {
+        if (!state.quizDraftDirty) {
           state.quizDraft = {};
           pack.questions.forEach((q) => {
             const ni = normalizeOptionIndex(q, savedAnswers[q.id]);
@@ -1973,6 +1992,7 @@
             const qId = btn.dataset.lqPill;
             const pi = Number(btn.dataset.lqIdx);
             state.quizDraft[qId] = pi;
+            state.quizDraftDirty = true;
             inputsWrap.querySelectorAll(`[data-lq-pill="${qId}"]`).forEach((b) => b.classList.toggle('active', b === btn));
             updateDraftProgress();
           };
@@ -1991,7 +2011,7 @@
               const oldId = state.selectedCoupleQIds[slotIdx];
               delete state.quizDraft[oldId];
               state.selectedCoupleQIds[slotIdx] = pick.id;
-              state.lastQuizFormKey = '';
+              state.quizDraftDirty = true;
               document.getElementById('lobby-quiz-saved-hint').textContent = tx.unsaved;
               renderLobbyQuizCard();
               showToast(tx.swappedQ);
@@ -2039,6 +2059,7 @@
       }
       try {
         await set(ref(db, `sidequest/rooms/${state.roomId}/quizAnswers/${ownerKey}`), payload);
+        state.quizDraftDirty = false;
         document.getElementById('lobby-quiz-saved-hint').textContent = tx.saved(count);
         showToast(coupleMode ? tx.toastSavedCouple : tx.toastSavedGuest);
       } catch (e) {
@@ -2169,8 +2190,9 @@
       const bar = document.getElementById('quiz-timer-bar');
       if (!qd || !pill || !bar) return;
       const dur = Number(qd.questionDurationSec || QUIZ_DURATION_SEC);
+      const tx = r23();
       if (qd.status !== 'open') {
-        pill.textContent = qd.status === 'revealed' ? '✓ Afsløret' : '🏆 Slut';
+        pill.textContent = qd.status === 'revealed' ? tx.revealedPill : tx.finishedPill;
         pill.style.background = 'var(--badge-bg)';
         pill.style.color = 'var(--text-secondary)';
         bar.style.width = '0%';
@@ -2179,7 +2201,7 @@
       const rem = getQuizRemainingSec();
       const remInt = Math.ceil(rem);
       const pct = Math.max(0, Math.min(100, (rem / dur) * 100));
-      pill.textContent = remInt > 0 ? `⏱ ${remInt}s` : '⏰ Tid slut';
+      pill.textContent = remInt > 0 ? `⏱ ${remInt}s` : tx.timeUpPill;
       bar.style.width = `${pct}%`;
       if (remInt <= 5 && remInt > 0) {
         pill.style.background = 'rgba(225, 29, 72, 0.16)';
@@ -2194,7 +2216,7 @@
         const opts = document.querySelectorAll('#quiz-options-list button');
         opts.forEach((b) => { b.disabled = true; });
         const stEl = document.getElementById('quiz-pick-status');
-        if (stEl && stEl.textContent === 'Vælg et svar…') stEl.textContent = '⏰ Tiden er gået!';
+        if (stEl && stEl.textContent === tx.chooseAnswer) stEl.textContent = tx.timeUp;
       } else {
         pill.style.background = 'var(--accent-soft)';
         pill.style.color = 'var(--accent)';
@@ -2426,6 +2448,7 @@
     }
 
     function renderVotingView() {
+      const tx = r23();
       const fd = state.finaleData;
       const list = document.getElementById('voting-cards-list');
       const countBadge = document.getElementById('voting-count-badge');
@@ -2434,23 +2457,23 @@
       const simBtn = document.getElementById('voting-sim-btn');
 
       if (!fd || !Array.isArray(fd.finalists) || fd.finalists.length === 0) {
-        list.innerHTML = '<p class="text-center text-xs opacity-75">Venter på at værten starter foto-finalen…</p>';
+        list.innerHTML = `<p class="text-center text-xs opacity-75">${escapeHtml(tx.waitingVoting)}</p>`;
         return;
       }
 
       const votesObj = state.finaleVotes || {};
       const totalVotes = Object.keys(votesObj).length;
-      countBadge.textContent = `${totalVotes} ${totalVotes === 1 ? 'stemme' : 'stemmer'}`;
+      countBadge.textContent = tx.votesWord(totalVotes);
 
       const voterId = state.currentPlayer ? state.currentPlayer.id : (state.isHost ? 'host' : null);
       const myVote = state.myFinaleVote || (voterId ? votesObj[voterId] : null);
       const isFinalist = state.currentPlayer && fd.finalists.some((f) => f.playerId === state.currentPlayer.id);
 
       if (isFinalist) {
-        statusNote.textContent = '⭐ Du er med i Top 5-finalen! Du kan stemme på én af de andre 4 finalister (ikke dig selv).';
+        statusNote.textContent = tx.finalistNote;
         statusNote.classList.remove('hidden');
       } else if (myVote) {
-        statusNote.textContent = '✓ Din stemme er registreret! Du kan stadig nå at ændre den, indtil værten afslutter.';
+        statusNote.textContent = tx.votedNote;
         statusNote.classList.remove('hidden');
       } else {
         statusNote.classList.add('hidden');
@@ -2461,27 +2484,27 @@
         const isMe = state.currentPlayer && fin.playerId === state.currentPlayer.id;
         const isVoted = myVote === fin.playerId;
         const hasPhoto = Boolean(fin.photoUrl);
-        const promptText = fin.missionPrompt ? (fin.missionPrompt[state.lang] || fin.missionPrompt.da) : 'Ingen foto-mission fuldført i Del 1';
+        const promptText = fin.missionPrompt ? (fin.missionPrompt[state.lang] || fin.missionPrompt.da) : tx.noPhotoMission;
 
         const card = document.createElement('div');
         card.className = `vote-card elevated rounded-2xl p-4 ${isVoted ? 'voted' : ''}`;
         card.innerHTML = `
           <div class="mb-2 flex items-center justify-between gap-2">
-            <span class="rounded-lg px-2.5 py-0.5 text-xs font-black uppercase tracking-wider" style="background: var(--accent-soft); color: var(--accent);">Foto #${idx + 1}</span>
-            ${isMe ? '<span class="rounded-lg px-2 py-0.5 text-[10px] font-extrabold" style="background: var(--badge-bg); color: var(--text-secondary);">Dit billede</span>' : ''}
-            ${isVoted ? '<span class="rounded-lg px-2 py-0.5 text-[10px] font-extrabold" style="background: var(--success-soft); color: var(--success);">✓ Din stemme</span>' : ''}
+            <span class="rounded-lg px-2.5 py-0.5 text-xs font-black uppercase tracking-wider" style="background: var(--accent-soft); color: var(--accent);">${escapeHtml(tx.photoLabel(idx + 1))}</span>
+            ${isMe ? `<span class="rounded-lg px-2 py-0.5 text-[10px] font-extrabold" style="background: var(--badge-bg); color: var(--text-secondary);">${escapeHtml(tx.yourPhoto)}</span>` : ''}
+            ${isVoted ? `<span class="rounded-lg px-2 py-0.5 text-[10px] font-extrabold" style="background: var(--success-soft); color: var(--success);">${escapeHtml(tx.yourVote)}</span>` : ''}
           </div>
           <p class="mb-3 text-sm font-semibold leading-snug">${escapeHtml(promptText)}</p>
           ${hasPhoto
-            ? `<div class="overflow-hidden rounded-xl border" style="border-color: var(--border);"><img src="${fin.photoUrl}" class="max-h-80 w-full object-cover" alt="Finalist foto ${idx + 1}" /></div>`
-            : `<div class="flex h-36 items-center justify-center rounded-xl border border-dashed text-xs font-bold opacity-65" style="border-color: var(--border);">📷 Intet billede indsendt</div>`
+            ? `<div class="overflow-hidden rounded-xl border" style="border-color: var(--border);"><img src="${fin.photoUrl}" class="max-h-80 w-full object-cover" alt="${escapeHtml(tx.photoLabel(idx + 1))}" /></div>`
+            : `<div class="flex h-36 items-center justify-center rounded-xl border border-dashed text-xs font-bold opacity-65" style="border-color: var(--border);">${escapeHtml(tx.noPhotoUploaded)}</div>`
           }
           <div class="mt-3">
             ${isMe
-              ? `<div class="rounded-xl py-2 text-center text-xs font-bold opacity-60" style="background: var(--badge-bg);">Du kan ikke stemme på dig selv</div>`
+              ? `<div class="rounded-xl py-2 text-center text-xs font-bold opacity-60" style="background: var(--badge-bg);">${escapeHtml(tx.cantVoteSelf)}</div>`
               : (!voterId
-                ? `<div class="rounded-xl py-2 text-center text-xs font-bold opacity-60" style="background: var(--badge-bg);">Log ind for at stemme</div>`
-                : `<button type="button" data-vote-pid="${fin.playerId}" ${!hasPhoto ? 'disabled' : ''} class="w-full rounded-xl py-2.5 text-xs font-extrabold transition ${isVoted ? '' : 'accent-btn'}" style="${isVoted ? 'background: var(--success-soft); color: var(--success); border: 1px solid var(--success);' : ''}">${isVoted ? '✓ Valgt som bedste foto' : (hasPhoto ? `Stem på Foto #${idx + 1} (+${POINTS_PER_VOTE} pt)` : 'Kan ikke stemmes på')}</button>`)
+                ? `<div class="rounded-xl py-2 text-center text-xs font-bold opacity-60" style="background: var(--badge-bg);">${escapeHtml(tx.loginToVote)}</div>`
+                : `<button type="button" data-vote-pid="${fin.playerId}" ${!hasPhoto ? 'disabled' : ''} class="w-full rounded-xl py-2.5 text-xs font-extrabold transition ${isVoted ? '' : 'accent-btn'}" style="${isVoted ? 'background: var(--success-soft); color: var(--success); border: 1px solid var(--success);' : ''}">${isVoted ? escapeHtml(tx.chosenBest) : (hasPhoto ? escapeHtml(tx.votePhoto(idx + 1, POINTS_PER_VOTE)) : escapeHtml(tx.cantVote))}</button>`)
             }
           </div>
         `;
@@ -2497,7 +2520,7 @@
           renderVotingView();
           try {
             await set(ref(db, `sidequest/rooms/${state.roomId}/finaleVotes/${voterId}`), targetId);
-            showToast('Stemme afgivet! 🗳️');
+            showToast(r23().voteSaved);
           } catch (e) { console.warn('finaleVote save:', e); }
         };
       });
@@ -2640,7 +2663,7 @@
             </div>
             <div class="podium-bar ${slot.cls} ${slot.height} w-full">
               <span class="text-2xl sm:text-3xl">${slot.medal}</span>
-              <span class="mt-1 text-xs font-black">${slot.rank}. plads</span>
+              <span class="mt-1 text-xs font-black">${escapeHtml(r23().place(slot.rank))}</span>
               <span class="mt-auto text-[10px] font-bold opacity-80">📸 ${d.votes}</span>
             </div>
           `;
@@ -2818,7 +2841,7 @@
         btn.innerHTML = `<span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[11px]" style="background:${th.vars['--bg-grad-1']};color:${th.vars['--accent']};border:1px solid ${th.vars['--accent']};">${th.monogram}</span><span class="truncate">${th.label[state.lang]}</span>`;
         btn.onclick = async () => {
           state.themeId = th.id;
-          state.lastQuizFormKey = ''; state.selectedCoupleQIds = []; state.finaleData = null; state.finaleVotes = {}; state.myFinaleVote = null; state.podiumConfettiFired = false;
+          state.lastQuizFormKey = ''; state.selectedCoupleQIds = []; state.quizDraftDirty = false; state.finaleData = null; state.finaleVotes = {}; state.myFinaleVote = null; state.podiumConfettiFired = false;
           state.demoPlayers = createDemoPlayers(th.id, state.missionCount);
           if (isCoupleTheme(th.id) && state.isHost) {
             state.hostParticipates = false;
@@ -2889,7 +2912,7 @@
       state.unlockAllChapters = false;
       state.lobbySecondsLeft = state.lobbyMinutes * 60;
       lastUnlockedCount = -1;
-      state.quizAnswers = {}; state.quizData = null; state.quizPicks = {}; state.myQuizPicks = {}; state.scoredQuizIdxs = {}; state.quizDraft = {}; state.lastQuizFormKey = ''; state.finaleData = null; state.finaleVotes = {}; state.myFinaleVote = null; state.podiumConfettiFired = false; state.hostId = null; state.hostPin = null; state.hostUnlockedRoom = null; state.lastQuizStartedAt = null; state.forceCheckin = false; state.selectedCoupleQIds = [];
+      state.quizAnswers = {}; state.quizData = null; state.quizPicks = {}; state.myQuizPicks = {}; state.scoredQuizIdxs = {}; state.quizDraft = {}; state.lastQuizFormKey = ''; state.finaleData = null; state.finaleVotes = {}; state.myFinaleVote = null; state.podiumConfettiFired = false; state.hostId = null; state.hostPin = null; state.hostUnlockedRoom = null; state.lastQuizStartedAt = null; state.forceCheckin = false; state.selectedCoupleQIds = []; state.quizDraftDirty = false;
       state.activeTab = 'missions';
       document.getElementById('room-code-input').value = '';
       updateRoomShareUI(null);
@@ -3169,9 +3192,17 @@
         state.currentPlayer = null;
       }
       if (state.hostParticipates && !state.currentPlayer) {
+        const wasNoRoom = !state.roomId;
         const rCode = state.roomId || (document.getElementById('room-code-input').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')) || await reserveUniqueRoomCode();
         state.roomId = rCode;
+        state.forceCheckin = false;
         document.getElementById('room-code-input').value = rCode;
+        if (wasNoRoom) {
+          state.isHost = true;
+          state.hostId = getDeviceId();
+          state.hostPin = state.hostPin || generateHostPin();
+          state.hostUnlockedRoom = rCode;
+        }
         const pid = localStorage.getItem('sq_pid') || ('p_' + Math.random().toString(36).slice(2, 8));
         localStorage.setItem('sq_pid', pid);
         const savedName = (document.getElementById('player-name-input').value.trim() || 'Vært');
@@ -3182,10 +3213,13 @@
           swapsLeft: state.swapsEnabled ? state.maxSwaps : 0,
           quizPoints: 0,
           votePoints: 0,
-          missions: dealHand(state.themeId, state.missionCount),
+          missions: dealHand(state.themeId, state.missionCount, state.allowPhotosFromStart),
           updatedAt: Date.now()
         };
         subscribeRoom(rCode);
+        if (wasNoRoom) {
+          await syncRoomConfigToFirebase(rCode, { lobbyEndsAt: state.lobbyMinutes === 0 ? null : Date.now() + state.lobbyMinutes * 60000 });
+        }
         await syncPlayerToFirebase(rCode, state.currentPlayer);
         state.activeTab = 'missions';
       }
