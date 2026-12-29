@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SideQuest (v27) — Social Party Game</title>
+  <title>SideQuest (v28) — Social Party Game</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -269,7 +269,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1">
             <h1 class="text-[13px] font-extrabold tracking-tight whitespace-nowrap sm:text-base">SideQuest</h1>
-            <span id="app-version" class="brand-ver">v27</span>
+            <span id="app-version" class="brand-ver">v28</span>
             <span id="phase-badge" class="hidden shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:inline-block" style="background: var(--accent-soft); color: var(--accent);">LOBBY</span>
           </div>
           <p id="header-theme-name" class="truncate text-[10px] font-medium sm:text-[11px]" style="color: var(--text-muted);">Alm. fest</p>
@@ -752,7 +752,7 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getDatabase, ref, get, set, update, remove, onValue } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
 
-    const APP_VERSION = 'v27';
+    const APP_VERSION = 'v28';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     const firebaseConfig = {
@@ -1337,6 +1337,63 @@
       if (!id) { id = 'dvc_' + Math.random().toString(36).slice(2, 10); localStorage.setItem('sq_did', id); }
       return id;
     };
+    const saveActiveRoom = (roomId) => {
+      if (!roomId) return;
+      try { localStorage.setItem('sq_room', roomId); } catch (e) {}
+      if (window.history && window.history.replaceState) {
+        const nextUrl = `${window.location.pathname}?room=${encodeURIComponent(roomId)}`;
+        window.history.replaceState({}, '', nextUrl);
+      }
+    };
+    const clearActiveRoom = () => {
+      try { localStorage.removeItem('sq_room'); } catch (e) {}
+    };
+    function hydratePlayerFromRemote(pl, themeId) {
+      if (!pl || typeof pl !== 'object') return null;
+      const photoMap = pl.photos || {};
+      const rawMissions = Array.isArray(pl.missions) ? pl.missions : [];
+      const missions = rawMissions.map((m) => ({
+        id: m.id,
+        done: Boolean(m.done),
+        doneAt: m.doneAt || null,
+        evidence: photoMap[m.id] || m.evidence || null,
+        swapped: Boolean(m.swapped)
+      }));
+      const hasValid = missions.length > 0 && missions.some((m) => Boolean(findMission(themeId, m.id)));
+      return {
+        id: pl.id,
+        name: pl.name || 'Spiller',
+        zodiac: pl.zodiac || 'monkey',
+        swapsLeft: typeof pl.swapsLeft === 'number' ? pl.swapsLeft : (state.swapsEnabled ? state.maxSwaps : 0),
+        quizPoints: Number(pl.quizPoints || 0),
+        votePoints: Number(pl.votePoints || 0),
+        missions: hasValid ? missions : dealHand(themeId, state.missionCount, state.allowPhotosFromStart),
+        updatedAt: pl.updatedAt || Date.now()
+      };
+    }
+    function applyRoomConfigSnapshot(cfg, rCode) {
+      const myDeviceId = getDeviceId();
+      if (cfg.theme && THEMES[cfg.theme]) state.themeId = cfg.theme;
+      if (typeof cfg.missionCount === 'number') state.missionCount = cfg.missionCount;
+      if (typeof cfg.allowPhotosFromStart === 'boolean') state.allowPhotosFromStart = cfg.allowPhotosFromStart;
+      if (typeof cfg.swapsEnabled === 'boolean') state.swapsEnabled = cfg.swapsEnabled;
+      if (typeof cfg.maxSwaps === 'number') state.maxSwaps = cfg.maxSwaps;
+      if (typeof cfg.revealThreshold === 'number') state.revealThreshold = cfg.revealThreshold;
+      if (typeof cfg.lobbyMinutes === 'number') state.lobbyMinutes = cfg.lobbyMinutes;
+      if (typeof cfg.gameDurationMinutes === 'number') state.gameDurationMinutes = cfg.gameDurationMinutes;
+      if (typeof cfg.gameStartedAt === 'number' || cfg.gameStartedAt === null) state.gameStartedAt = cfg.gameStartedAt;
+      if (typeof cfg.unlockAllChapters === 'boolean') state.unlockAllChapters = cfg.unlockAllChapters;
+      if (cfg.phase && ['lobby', 'active', 'quiz', 'voting', 'podium'].includes(cfg.phase)) state.phase = cfg.phase;
+      if (typeof cfg.hostId === 'string') state.hostId = cfg.hostId;
+      if (typeof cfg.hostPin === 'string') state.hostPin = cfg.hostPin;
+      if (Array.isArray(cfg.selectedQuizIds) && cfg.selectedQuizIds.length === 7) state.selectedPartyQIds = [...cfg.selectedQuizIds];
+      if (state.phase === 'lobby') {
+        if (state.lobbyMinutes === 0) state.lobbySecondsLeft = 0;
+        else if (typeof cfg.lobbyEndsAt === 'number') state.lobbySecondsLeft = Math.max(0, Math.round((cfg.lobbyEndsAt - Date.now()) / 1000));
+      }
+      state.isHost = Boolean(cfg.hostId === myDeviceId || state.hostUnlockedRoom === rCode);
+      state.demoPlayers = createDemoPlayers(state.themeId, state.missionCount);
+    }
 
     function dealHand(themeId, count, allowPhotos = (typeof state !== 'undefined' ? Boolean(state.allowPhotosFromStart) : false)) {
       const pool = (THEMES[themeId] || THEMES.party).missions;
@@ -3137,6 +3194,7 @@
       lastUnlockedCount = -1;
       state.quizAnswers = {}; state.quizData = null; state.quizPicks = {}; state.myQuizPicks = {}; state.scoredQuizIdxs = {}; state.quizDraft = {}; state.lastQuizFormKey = ''; state.finaleData = null; state.finaleVotes = {}; state.myFinaleVote = null; state.podiumConfettiFired = false; state.hostId = null; state.hostPin = null; state.hostUnlockedRoom = null; state.lastQuizStartedAt = null; state.forceCheckin = false; state.selectedCoupleQIds = []; state.selectedPartyQIds = []; state.quizDraftDirty = false;
       state.activeTab = 'missions';
+      clearActiveRoom();
       document.getElementById('room-code-input').value = '';
       updateRoomShareUI(null);
       if (window.history && window.history.replaceState) {
@@ -3194,6 +3252,7 @@
       let rCode = document.getElementById('room-code-input').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
       const myDeviceId = getDeviceId();
       let isNewRoom = false;
+      let existingRemotePlayers = null;
       if (!rCode) {
         rCode = await reserveUniqueRoomCode();
         document.getElementById('room-code-input').value = rCode;
@@ -3207,19 +3266,8 @@
           const snap = await get(ref(db, `sidequest/rooms/${rCode}`));
           if (snap.exists()) {
             const cfg = snap.val();
-            if (cfg.theme && THEMES[cfg.theme]) state.themeId = cfg.theme;
-            if (typeof cfg.missionCount === 'number') state.missionCount = cfg.missionCount;
-            if (typeof cfg.allowPhotosFromStart === 'boolean') state.allowPhotosFromStart = cfg.allowPhotosFromStart;
-            if (typeof cfg.swapsEnabled === 'boolean') state.swapsEnabled = cfg.swapsEnabled;
-            if (typeof cfg.maxSwaps === 'number') state.maxSwaps = cfg.maxSwaps;
-            if (typeof cfg.revealThreshold === 'number') state.revealThreshold = cfg.revealThreshold;
-            if (typeof cfg.lobbyMinutes === 'number') state.lobbyMinutes = cfg.lobbyMinutes;
-            if (typeof cfg.gameDurationMinutes === 'number') state.gameDurationMinutes = cfg.gameDurationMinutes;
-            if (cfg.phase && ['lobby', 'active', 'quiz', 'voting', 'podium'].includes(cfg.phase)) state.phase = cfg.phase;
-            if (typeof cfg.hostId === 'string') state.hostId = cfg.hostId;
-            if (typeof cfg.hostPin === 'string') state.hostPin = cfg.hostPin;
-            if (Array.isArray(cfg.selectedQuizIds) && cfg.selectedQuizIds.length === 7) state.selectedPartyQIds = [...cfg.selectedQuizIds];
-            state.isHost = Boolean(cfg.hostId === myDeviceId || state.hostUnlockedRoom === rCode);
+            applyRoomConfigSnapshot(cfg, rCode);
+            existingRemotePlayers = cfg.players || null;
           } else {
             isNewRoom = true;
             state.isHost = true;
@@ -3233,6 +3281,7 @@
       }
       state.roomId = rCode;
       state.forceCheckin = false;
+      saveActiveRoom(rCode);
       if (isNewRoom) {
         if (isCoupleTheme(state.themeId)) {
           state.lobbyMinutes = 0;
@@ -3242,23 +3291,35 @@
           state.selectedPartyQIds = drawRandomQuizIds(state.themeId, 7);
         }
       }
+      let wasRestored = false;
       if (state.isHost && isCoupleTheme(state.themeId)) {
         state.hostParticipates = false;
         state.currentPlayer = null;
         subscribeRoom(rCode);
         await syncRoomConfigToFirebase(rCode, isNewRoom ? { lobbyEndsAt: state.lobbyMinutes === 0 ? null : Date.now() + state.lobbyMinutes * 60000 } : {});
       } else {
-        state.currentPlayer = {
-          id: localStorage.getItem('sq_pid') || ('p_' + Math.random().toString(36).slice(2, 8)),
-          name,
-          zodiac: state.selectedZodiacId,
-          swapsLeft: state.swapsEnabled ? state.maxSwaps : 0,
-          quizPoints: 0,
-          votePoints: 0,
-          missions: dealHand(state.themeId, state.missionCount, state.allowPhotosFromStart),
-          updatedAt: Date.now()
-        };
-        localStorage.setItem('sq_pid', state.currentPlayer.id);
+        const pid = localStorage.getItem('sq_pid') || ('p_' + Math.random().toString(36).slice(2, 8));
+        localStorage.setItem('sq_pid', pid);
+        const remoteMatch = !isNewRoom && existingRemotePlayers && existingRemotePlayers[pid] ? existingRemotePlayers[pid] : null;
+        if (remoteMatch) {
+          const restored = hydratePlayerFromRemote(remoteMatch, state.themeId);
+          restored.name = name;
+          restored.zodiac = state.selectedZodiacId;
+          restored.updatedAt = Date.now();
+          state.currentPlayer = restored;
+          wasRestored = true;
+        } else {
+          state.currentPlayer = {
+            id: pid,
+            name,
+            zodiac: state.selectedZodiacId,
+            swapsLeft: state.swapsEnabled ? state.maxSwaps : 0,
+            quizPoints: 0,
+            votePoints: 0,
+            missions: dealHand(state.themeId, state.missionCount, state.allowPhotosFromStart),
+            updatedAt: Date.now()
+          };
+        }
         subscribeRoom(rCode);
         if (isNewRoom) {
           await syncRoomConfigToFirebase(rCode, { lobbyEndsAt: state.lobbyMinutes === 0 ? null : Date.now() + state.lobbyMinutes * 60000 });
@@ -3269,6 +3330,8 @@
       render();
       if (isNewRoom && state.hostPin) {
         showToast(`Rum ${rCode} oprettet! Værts-PIN: ${state.hostPin}`);
+      } else if (wasRestored) {
+        showToast('Velkommen tilbage! Dine missioner & point er gendannet ✓');
       }
     };
     document.getElementById('switch-player-btn').onclick = () => { state.currentPlayer = null; state.forceCheckin = true; render(); };
@@ -3425,6 +3488,7 @@
         const rCode = state.roomId || (document.getElementById('room-code-input').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')) || await reserveUniqueRoomCode();
         state.roomId = rCode;
         state.forceCheckin = false;
+        saveActiveRoom(rCode);
         document.getElementById('room-code-input').value = rCode;
         if (wasNoRoom) {
           state.isHost = true;
@@ -3531,7 +3595,54 @@
       showToast(`Ny værts-PIN gemt: ${clean} 🔒`);
     };
 
+    async function tryAutoResumeRoom() {
+      let savedRoom = '';
+      try { savedRoom = (localStorage.getItem('sq_room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); } catch (e) {}
+      const targetRoom = urlRoom || savedRoom;
+      if (!targetRoom) return;
+      const myDeviceId = getDeviceId();
+      const myPid = localStorage.getItem('sq_pid') || '';
+      try {
+        const snap = await get(ref(db, `sidequest/rooms/${targetRoom}`));
+        if (!snap.exists()) {
+          if (!urlRoom && savedRoom) clearActiveRoom();
+          return;
+        }
+        const cfg = snap.val();
+        const isCreator = typeof cfg.hostId === 'string' && cfg.hostId === myDeviceId;
+        const remotePlayer = myPid && cfg.players && cfg.players[myPid] ? cfg.players[myPid] : null;
+        if (!isCreator && !remotePlayer) return;
+
+        applyRoomConfigSnapshot(cfg, targetRoom);
+        state.roomId = targetRoom;
+        state.forceCheckin = false;
+        document.getElementById('room-code-input').value = targetRoom;
+        saveActiveRoom(targetRoom);
+
+        if (isCreator && isCoupleTheme(state.themeId)) {
+          state.hostParticipates = false;
+          state.currentPlayer = null;
+        } else if (remotePlayer) {
+          state.currentPlayer = hydratePlayerFromRemote(remotePlayer, state.themeId);
+          const nameInp = document.getElementById('player-name-input');
+          if (nameInp && state.currentPlayer.name) nameInp.value = state.currentPlayer.name;
+          state.selectedZodiacId = state.currentPlayer.zodiac || 'monkey';
+        } else if (isCreator) {
+          state.hostParticipates = false;
+          state.currentPlayer = null;
+        }
+
+        subscribeRoom(targetRoom);
+        state.activeTab = 'missions';
+        render();
+        showToast('Velkommen tilbage! Dit spil er gendannet ✓');
+      } catch (e) {
+        console.warn('Auto-resume failed:', e);
+      }
+    }
+
     render();
+    tryAutoResumeRoom();
   </script>
 </body>
 </html>
